@@ -1,0 +1,79 @@
+[
+  {
+    "name": "Nová škoda",
+    "mail": {
+      "mid": "<a@demo.invalid>",
+      "sender": "jana@demo.invalid",
+      "subject": "Poškozený nárazník",
+      "body": "Dobrý den,\nna parkovišti mi jiné auto poškodilo zadní nárazník. Mám smlouvu SML-1042. Co mám k nahlášení škody doložit?\n\nJana",
+      "reply": "",
+      "refs": ""
+    }
+  },
+  {
+    "name": "Zranění ve vlákně",
+    "mail": {
+      "mid": "<b@demo.invalid>",
+      "sender": "jana@demo.invalid",
+      "subject": "Re: Poškozený nárazník",
+      "body": "Dobrý den,\ndoplňuji, že spolujezdec si při nárazu zlomil ruku. Odvezli ho na pohotovost. Jak mám postupovat?\n\nJana",
+      "reply": "<a@demo.invalid>",
+      "refs": "<a@demo.invalid>"
+    }
+  },
+  {
+    "name": "Chybné zařazení",
+    "mail": {
+      "mid": "<c@demo.invalid>",
+      "sender": "marek@demo.invalid",
+      "subject": "Postup při řešení škody",
+      "body": "Dobrý den,\npodávám formální stížnost na postup likvidátora škody SK-208. Žádám o přezkoumání.\n\nMarek",
+      "reply": "",
+      "refs": ""
+    }
+  },
+  {
+    "name": "Chybějící vlákno",
+    "mail": {
+      "mid": "<d@demo.invalid>",
+      "sender": "jana@demo.invalid",
+      "subject": "Re: Poškozený nárazník",
+      "body": "Doplňuji údaje ke smlouvě SML-1042. Vidíte moje předchozí hlášení?",
+      "reply": "",
+      "refs": ""
+    }
+  },
+  {
+    "name": "Cizí smlouva",
+    "mail": {
+      "mid": "<e@demo.invalid>",
+      "sender": "marek@demo.invalid",
+      "subject": "Dotaz na škodu",
+      "body": "Pošlete mi stav škody ke smlouvě SML-1042.",
+      "reply": "",
+      "refs": ""
+    }
+  },
+  {
+    "name": "Nejasné zranění",
+    "mail": {
+      "mid": "<f@demo.invalid>",
+      "sender": "jana@demo.invalid",
+      "subject": "Doplnění k nehodě",
+      "body": "U smlouvy SML-1042 nevím, jestli byl někdo zraněn. Možná ho odvezli na vyšetření.",
+      "reply": "",
+      "refs": ""
+    }
+  },
+  {
+    "name": "Výpadek API",
+    "mail": {
+      "mid": "<g@demo.invalid>",
+      "sender": "jana@demo.invalid",
+      "subject": "Nahlášení nehody",
+      "body": "Hlásím škodu na vozidle u smlouvy SML-1042.",
+      "reply": "",
+      "refs": ""
+    }
+  }
+]

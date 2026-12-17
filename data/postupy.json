@@ -1,0 +1,62 @@
+[
+  [
+    "P01",
+    "Škoda na vozidle",
+    "Při poškození vozidla požádejte o fotografie poškození a společný záznam o nehodě, pokud je klient dosud nedodal. Neslibujte výši plnění."
+  ],
+  [
+    "P02",
+    "Újma na zdraví",
+    "Pokud došlo ke zranění účastníka nehody nebo lékařskému ošetření, potvrďte předání specialistovi. Lékařské zprávy nevyžadujte běžným e-mailem."
+  ],
+  [
+    "P03",
+    "Formální stížnost",
+    "Při stížnosti na postup pojišťovny potvrďte přijetí podnětu k přezkoumání. Výsledek šetření nepředjímejte."
+  ],
+  [
+    "P04",
+    "Stav likvidace",
+    "Při dotazu na průběh vyřízení škody sdělte jen ověřený stav případu. Termín výplaty pojistného plnění neodhadujte."
+  ],
+  [
+    "P05",
+    "Úprava osobních údajů",
+    "Změnu příjmení nebo korespondenční adresy vyřizujte po ověření totožnosti v klientské zóně."
+  ],
+  [
+    "P06",
+    "Ukončení smlouvy",
+    "U výpovědi pojištění vyžádejte požadované datum ukončení. Platnost výpovědi musí posoudit správce smlouvy."
+  ],
+  [
+    "P07",
+    "Platba pojistného",
+    "Při nedohledané úhradě pojistného požádejte o datum platby a variabilní symbol. Nežádejte údaje platební karty."
+  ],
+  [
+    "P08",
+    "Doklad o pojištění",
+    "Kopii zelené karty k povinnému ručení lze stáhnout v klientské zóně v sekci Dokumenty."
+  ],
+  [
+    "P09",
+    "Asistence na cestách",
+    "Při poruše nepojízdného auta a požadavku na odtah odkažte klienta na asistenční linku uvedenou na jeho kartě."
+  ],
+  [
+    "P10",
+    "Krádež vozidla",
+    "Při odcizení auta požádejte o číslo policejního protokolu. Bez ověření neslibujte náhradu."
+  ],
+  [
+    "P11",
+    "Poškozené sklo",
+    "U praskliny čelního skla vyžádejte detail poškození a fotografii celého okna vozidla."
+  ],
+  [
+    "P12",
+    "Zabezpečené doručení podkladů",
+    "K předání citlivých příloh a nahrání souborů použijte zabezpečený formulář v klientské zóně."
+  ]
+]

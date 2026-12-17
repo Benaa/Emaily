@@ -1,0 +1,24 @@
+name: České vyhledávání
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['data/dotazy.json', 'data/postupy.json', 'data/scenarios.json', 'benchmark.py', '.github/workflows/benchmark.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r requirements-models.txt
+      - run: python benchmark.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vysledky-vyhledavani
+          path: benchmark.json
