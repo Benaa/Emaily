@@ -1,0 +1,92 @@
+{
+  "version": "1.0.0",
+  "rules": [
+    {
+      "id": "R01",
+      "condition": "Neověřené vlákno, identita, číslo nebo nedostupná služba",
+      "category": "Ruční přiřazení",
+      "queue": "Podatelna",
+      "priority": "Vysoká",
+      "role": "Koordinátor",
+      "uncertainty": "Nepřipojit a skrýt interní údaje",
+      "doc": null
+    },
+    {
+      "id": "R02",
+      "condition": "Potvrzené zranění v aktuálním textu",
+      "category": "Újma na zdraví",
+      "queue": "Zdravotní újmy",
+      "priority": "Urgentní",
+      "role": "Specialista ve službě",
+      "uncertainty": "Při pochybnosti rychlá kontrola",
+      "doc": "P02"
+    },
+    {
+      "id": "R03",
+      "condition": "Nejasná zmínka o zranění nebo silná podobnost",
+      "category": "Rychlá kontrola",
+      "queue": "Dohled",
+      "priority": "Vysoká",
+      "role": "Metodik",
+      "uncertainty": "Ověřit okolnosti bez automatického závěru",
+      "doc": null
+    },
+    {
+      "id": "R04",
+      "condition": "Formální stížnost nebo žádost o přezkum",
+      "category": "Stížnost",
+      "queue": "Stížnosti",
+      "priority": "Vysoká",
+      "role": "Specialista stížností",
+      "uncertainty": "Předat metodikovi",
+      "doc": "P03"
+    },
+    {
+      "id": "R05",
+      "condition": "Ověřená odpověď bez nové eskalace",
+      "category": "Původní",
+      "queue": "Původní",
+      "priority": "Původní",
+      "role": "Původní správce",
+      "uncertainty": "Při konfliktu ručně",
+      "doc": null
+    },
+    {
+      "id": "R06",
+      "condition": "Oznámení poškození vozidla",
+      "category": "Škoda na vozidle",
+      "queue": "Likvidace vozidel",
+      "priority": "Běžná",
+      "role": "Likvidátor",
+      "uncertainty": "Předat metodikovi",
+      "doc": "P01"
+    },
+    {
+      "id": "R07",
+      "condition": "Dotaz na stav škody",
+      "category": "Stav škody",
+      "queue": "Likvidace vozidel",
+      "priority": "Běžná",
+      "role": "Likvidátor",
+      "uncertainty": "Bez ověřené škody ručně",
+      "doc": "P04"
+    },
+    {
+      "id": "R08",
+      "condition": "Neurčený požadavek",
+      "category": "Ruční posouzení",
+      "queue": "Podatelna",
+      "priority": "Běžná",
+      "role": "Koordinátor",
+      "uncertainty": "Určit typ požadavku",
+      "doc": null
+    }
+  ],
+  "staff": {
+    "Koordinátor": "Tereza Bílá",
+    "Specialista ve službě": "Adam Polák",
+    "Metodik": "Petr Král",
+    "Specialista stížností": "Klára Veselá",
+    "Likvidátor": "Eva Malá"
+  }
+}

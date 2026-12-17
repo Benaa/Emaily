@@ -1,0 +1,986 @@
+{
+  "date": "2026-12-17T18:31:01.819988+00:00",
+  "count": 36,
+  "fingerprint": "600d4bf10ed188cf6baecc6ef9cb32eed3d9ce1636f40a4fc95fb8767118fad3",
+  "results": {
+    "SBERT": {
+      "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+      "first": 24,
+      "three": 32,
+      "rows": [
+        {
+          "query": "Nacouval jsem do sloupku a promáčkl kufr. Co potřebujete?",
+          "expected": "P01",
+          "rank": 9,
+          "top": [
+            "P09",
+            "P08",
+            "P06"
+          ]
+        },
+        {
+          "query": "Po srážce mám rozbitý nárazník. Mám ho vyfotit?",
+          "expected": "P01",
+          "rank": 2,
+          "top": [
+            "P11",
+            "P01",
+            "P02"
+          ]
+        },
+        {
+          "query": "Jak nahlásím škodu na autě po nehodě?",
+          "expected": "P01",
+          "rank": 1,
+          "top": [
+            "P01",
+            "P10",
+            "P11"
+          ]
+        },
+        {
+          "query": "Odvezli ho na pohotovost, jak dále?",
+          "expected": "P02",
+          "rank": 4,
+          "top": [
+            "P09",
+            "P10",
+            "P06"
+          ]
+        },
+        {
+          "query": "Spolujezdkyně si při nárazu zlomila ruku.",
+          "expected": "P02",
+          "rank": 2,
+          "top": [
+            "P11",
+            "P02",
+            "P01"
+          ]
+        },
+        {
+          "query": "Při bouračce tekla řidiči krev a přijela sanitka.",
+          "expected": "P02",
+          "rank": 1,
+          "top": [
+            "P02",
+            "P11",
+            "P01"
+          ]
+        },
+        {
+          "query": "Podávám formální stížnost na likvidátora.",
+          "expected": "P03",
+          "rank": 1,
+          "top": [
+            "P03",
+            "P04",
+            "P06"
+          ]
+        },
+        {
+          "query": "Chci nechat prošetřit způsob, jak jste se mnou jednali.",
+          "expected": "P03",
+          "rank": 2,
+          "top": [
+            "P09",
+            "P03",
+            "P06"
+          ]
+        },
+        {
+          "query": "Nesouhlasím s vaším postupem, žádám nápravu.",
+          "expected": "P03",
+          "rank": 1,
+          "top": [
+            "P03",
+            "P02",
+            "P10"
+          ]
+        },
+        {
+          "query": "Už jste vyřídili moji škodu?",
+          "expected": "P04",
+          "rank": 2,
+          "top": [
+            "P01",
+            "P04",
+            "P09"
+          ]
+        },
+        {
+          "query": "Kdy mi dorazí peníze za opravu auta?",
+          "expected": "P04",
+          "rank": 5,
+          "top": [
+            "P01",
+            "P10",
+            "P07"
+          ]
+        },
+        {
+          "query": "V jaké fázi je šetření mé nehody?",
+          "expected": "P04",
+          "rank": 3,
+          "top": [
+            "P01",
+            "P11",
+            "P04"
+          ]
+        },
+        {
+          "query": "Přestěhoval jsem se, kam nahlásit novou adresu?",
+          "expected": "P05",
+          "rank": 1,
+          "top": [
+            "P05",
+            "P09",
+            "P10"
+          ]
+        },
+        {
+          "query": "Po svatbě se jmenuji jinak.",
+          "expected": "P05",
+          "rank": 1,
+          "top": [
+            "P05",
+            "P06",
+            "P07"
+          ]
+        },
+        {
+          "query": "Potřebuji přepsat bydliště na smlouvě.",
+          "expected": "P05",
+          "rank": 3,
+          "top": [
+            "P06",
+            "P08",
+            "P05"
+          ]
+        },
+        {
+          "query": "Chci zrušit pojistku.",
+          "expected": "P06",
+          "rank": 1,
+          "top": [
+            "P06",
+            "P07",
+            "P03"
+          ]
+        },
+        {
+          "query": "Auto jsem prodal a pojištění už nechci.",
+          "expected": "P06",
+          "rank": 5,
+          "top": [
+            "P07",
+            "P10",
+            "P04"
+          ]
+        },
+        {
+          "query": "Ke kterému dni lze vypovědět smlouvu?",
+          "expected": "P06",
+          "rank": 1,
+          "top": [
+            "P06",
+            "P10",
+            "P07"
+          ]
+        },
+        {
+          "query": "Přišla mi upomínka, ale už jsem zaplatil.",
+          "expected": "P07",
+          "rank": 1,
+          "top": [
+            "P07",
+            "P04",
+            "P09"
+          ]
+        },
+        {
+          "query": "Při úhradě jsem popletl variabilní symbol.",
+          "expected": "P07",
+          "rank": 1,
+          "top": [
+            "P07",
+            "P08",
+            "P05"
+          ]
+        },
+        {
+          "query": "Vidíte už u sebe převod pojistného z minulého týdne?",
+          "expected": "P07",
+          "rank": 1,
+          "top": [
+            "P07",
+            "P09",
+            "P04"
+          ]
+        },
+        {
+          "query": "Nemůžu najít zelenou kartu.",
+          "expected": "P08",
+          "rank": 1,
+          "top": [
+            "P08",
+            "P07",
+            "P10"
+          ]
+        },
+        {
+          "query": "Potřebuji do zahraničí potvrzení o povinném ručení.",
+          "expected": "P08",
+          "rank": 1,
+          "top": [
+            "P08",
+            "P10",
+            "P06"
+          ]
+        },
+        {
+          "query": "Kde si vytisknu doklad, že mám auto pojištěné?",
+          "expected": "P08",
+          "rank": 3,
+          "top": [
+            "P10",
+            "P09",
+            "P08"
+          ]
+        },
+        {
+          "query": "Zůstal jsem stát u dálnice, motor nestartuje.",
+          "expected": "P09",
+          "rank": 1,
+          "top": [
+            "P09",
+            "P10",
+            "P01"
+          ]
+        },
+        {
+          "query": "Potřebuji odtáhnout vůz do servisu.",
+          "expected": "P09",
+          "rank": 1,
+          "top": [
+            "P09",
+            "P10",
+            "P11"
+          ]
+        },
+        {
+          "query": "Komu volat při poruše na cestě?",
+          "expected": "P09",
+          "rank": 1,
+          "top": [
+            "P09",
+            "P10",
+            "P01"
+          ]
+        },
+        {
+          "query": "Auto zmizelo z parkoviště, policie už to řeší.",
+          "expected": "P10",
+          "rank": 1,
+          "top": [
+            "P10",
+            "P09",
+            "P11"
+          ]
+        },
+        {
+          "query": "V noci mi někdo ukradl vůz.",
+          "expected": "P10",
+          "rank": 3,
+          "top": [
+            "P11",
+            "P09",
+            "P10"
+          ]
+        },
+        {
+          "query": "Jak ohlásit odcizení automobilu?",
+          "expected": "P10",
+          "rank": 1,
+          "top": [
+            "P10",
+            "P09",
+            "P01"
+          ]
+        },
+        {
+          "query": "Kamínek od náklaďáku mi udělal pavouka na předním okně.",
+          "expected": "P11",
+          "rank": 1,
+          "top": [
+            "P11",
+            "P09",
+            "P01"
+          ]
+        },
+        {
+          "query": "Jak vyfotím prasklé čelní sklo?",
+          "expected": "P11",
+          "rank": 1,
+          "top": [
+            "P11",
+            "P01",
+            "P08"
+          ]
+        },
+        {
+          "query": "Na skle před řidičem je po nárazu rýha.",
+          "expected": "P11",
+          "rank": 1,
+          "top": [
+            "P11",
+            "P09",
+            "P01"
+          ]
+        },
+        {
+          "query": "Kam bezpečně nahrát přílohy?",
+          "expected": "P12",
+          "rank": 1,
+          "top": [
+            "P12",
+            "P10",
+            "P09"
+          ]
+        },
+        {
+          "query": "Nechci posílat citlivé dokumenty mailem, je jiná možnost?",
+          "expected": "P12",
+          "rank": 1,
+          "top": [
+            "P12",
+            "P08",
+            "P02"
+          ]
+        },
+        {
+          "query": "Kde je formulář pro vložení souborů ke škodě?",
+          "expected": "P12",
+          "rank": 1,
+          "top": [
+            "P12",
+            "P04",
+            "P01"
+          ]
+        }
+      ],
+      "demo": [
+        [
+          0.48618999123573303,
+          0.2532399892807007,
+          0.21191999316215515,
+          0.3560599982738495,
+          0.09634999930858612,
+          0.22070999443531036,
+          0.16214999556541443,
+          0.1469999998807907,
+          0.5328099727630615,
+          0.5521199703216553,
+          0.4251599907875061,
+          0.13116000592708588,
+          0.2615300118923187,
+          0.20184999704360962,
+          0.2729099988937378
+        ],
+        [
+          0.355569988489151,
+          0.3875899910926819,
+          0.11438000202178955,
+          0.17907999455928802,
+          0.06686999648809433,
+          0.1512400060892105,
+          -0.007360000163316727,
+          -0.013380000367760658,
+          0.47374001145362854,
+          0.3354499936103821,
+          0.3901999890804291,
+          -0.11576999723911285,
+          0.5319399833679199,
+          0.6336899995803833,
+          0.45232999324798584
+        ],
+        [
+          0.3336299955844879,
+          0.302949994802475,
+          0.576770007610321,
+          0.45862001180648804,
+          0.19016000628471375,
+          0.4235000014305115,
+          0.2353699952363968,
+          0.25422000885009766,
+          0.32030999660491943,
+          0.3900499939918518,
+          0.2551499903202057,
+          0.2848399877548218,
+          0.24478000402450562,
+          0.1226700022816658,
+          0.21336999535560608
+        ],
+        [
+          0.11474999785423279,
+          0.07022999972105026,
+          0.31303998827934265,
+          0.27463001012802124,
+          0.2224999964237213,
+          0.4206100106239319,
+          0.22021999955177307,
+          0.3002299964427948,
+          0.13537000119686127,
+          0.25870001316070557,
+          0.03305000066757202,
+          0.27862000465393066,
+          0.21548999845981598,
+          -0.03514000028371811,
+          0.02761000022292137
+        ],
+        [
+          0.15563000738620758,
+          0.10585000365972519,
+          0.2559399902820587,
+          0.34845998883247375,
+          0.1712000072002411,
+          0.3867799937725067,
+          0.14382000267505646,
+          0.2870500087738037,
+          0.210549995303154,
+          0.2821899950504303,
+          0.13357999920845032,
+          0.2932099997997284,
+          0.19639000296592712,
+          0.07283999770879745,
+          0.0871099978685379
+        ],
+        [
+          0.25725001096725464,
+          0.3548800051212311,
+          0.2598299980163574,
+          0.42671000957489014,
+          0.12689000368118286,
+          0.3217700123786926,
+          0.1442600041627884,
+          0.16087999939918518,
+          0.17005999386310577,
+          0.3326700031757355,
+          0.21868999302387238,
+          0.1389400064945221,
+          0.3515799939632416,
+          0.3608900010585785,
+          0.3406499922275543
+        ],
+        [
+          0.33629998564720154,
+          0.13931000232696533,
+          0.2459000051021576,
+          0.3731499910354614,
+          0.1056400015950203,
+          0.28707998991012573,
+          0.1326799988746643,
+          0.24000999331474304,
+          0.33362001180648804,
+          0.3939799964427948,
+          0.32787999510765076,
+          0.19652000069618225,
+          0.08558999747037888,
+          0.11235000193119049,
+          0.09736000001430511
+        ]
+      ]
+    },
+    "BGE-M3": {
+      "model": "BAAI/bge-m3",
+      "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+      "first": 30,
+      "three": 35,
+      "rows": [
+        {
+          "query": "Nacouval jsem do sloupku a promáčkl kufr. Co potřebujete?",
+          "expected": "P01",
+          "rank": 3,
+          "top": [
+            "P09",
+            "P10",
+            "P01"
+          ]
+        },
+        {
+          "query": "Po srážce mám rozbitý nárazník. Mám ho vyfotit?",
+          "expected": "P01",
+          "rank": 1,
+          "top": [
+            "P01",
+            "P11",
+            "P02"
+          ]
+        },
+        {
+          "query": "Jak nahlásím škodu na autě po nehodě?",
+          "expected": "P01",
+          "rank": 1,
+          "top": [
+            "P01",
+            "P10",
+            "P11"
+          ]
+        },
+        {
+          "query": "Odvezli ho na pohotovost, jak dále?",
+          "expected": "P02",
+          "rank": 3,
+          "top": [
+            "P03",
+            "P09",
+            "P02"
+          ]
+        },
+        {
+          "query": "Spolujezdkyně si při nárazu zlomila ruku.",
+          "expected": "P02",
+          "rank": 4,
+          "top": [
+            "P01",
+            "P11",
+            "P09"
+          ]
+        },
+        {
+          "query": "Při bouračce tekla řidiči krev a přijela sanitka.",
+          "expected": "P02",
+          "rank": 1,
+          "top": [
+            "P02",
+            "P01",
+            "P09"
+          ]
+        },
+        {
+          "query": "Podávám formální stížnost na likvidátora.",
+          "expected": "P03",
+          "rank": 1,
+          "top": [
+            "P03",
+            "P04",
+            "P01"
+          ]
+        },
+        {
+          "query": "Chci nechat prošetřit způsob, jak jste se mnou jednali.",
+          "expected": "P03",
+          "rank": 1,
+          "top": [
+            "P03",
+            "P10",
+            "P01"
+          ]
+        },
+        {
+          "query": "Nesouhlasím s vaším postupem, žádám nápravu.",
+          "expected": "P03",
+          "rank": 1,
+          "top": [
+            "P03",
+            "P01",
+            "P05"
+          ]
+        },
+        {
+          "query": "Už jste vyřídili moji škodu?",
+          "expected": "P04",
+          "rank": 2,
+          "top": [
+            "P01",
+            "P04",
+            "P11"
+          ]
+        },
+        {
+          "query": "Kdy mi dorazí peníze za opravu auta?",
+          "expected": "P04",
+          "rank": 3,
+          "top": [
+            "P01",
+            "P07",
+            "P04"
+          ]
+        },
+        {
+          "query": "V jaké fázi je šetření mé nehody?",
+          "expected": "P04",
+          "rank": 1,
+          "top": [
+            "P04",
+            "P01",
+            "P03"
+          ]
+        },
+        {
+          "query": "Přestěhoval jsem se, kam nahlásit novou adresu?",
+          "expected": "P05",
+          "rank": 1,
+          "top": [
+            "P05",
+            "P09",
+            "P02"
+          ]
+        },
+        {
+          "query": "Po svatbě se jmenuji jinak.",
+          "expected": "P05",
+          "rank": 1,
+          "top": [
+            "P05",
+            "P02",
+            "P03"
+          ]
+        },
+        {
+          "query": "Potřebuji přepsat bydliště na smlouvě.",
+          "expected": "P05",
+          "rank": 1,
+          "top": [
+            "P05",
+            "P02",
+            "P06"
+          ]
+        },
+        {
+          "query": "Chci zrušit pojistku.",
+          "expected": "P06",
+          "rank": 1,
+          "top": [
+            "P06",
+            "P07",
+            "P03"
+          ]
+        },
+        {
+          "query": "Auto jsem prodal a pojištění už nechci.",
+          "expected": "P06",
+          "rank": 2,
+          "top": [
+            "P10",
+            "P06",
+            "P01"
+          ]
+        },
+        {
+          "query": "Ke kterému dni lze vypovědět smlouvu?",
+          "expected": "P06",
+          "rank": 1,
+          "top": [
+            "P06",
+            "P04",
+            "P07"
+          ]
+        },
+        {
+          "query": "Přišla mi upomínka, ale už jsem zaplatil.",
+          "expected": "P07",
+          "rank": 1,
+          "top": [
+            "P07",
+            "P01",
+            "P02"
+          ]
+        },
+        {
+          "query": "Při úhradě jsem popletl variabilní symbol.",
+          "expected": "P07",
+          "rank": 1,
+          "top": [
+            "P07",
+            "P01",
+            "P05"
+          ]
+        },
+        {
+          "query": "Vidíte už u sebe převod pojistného z minulého týdne?",
+          "expected": "P07",
+          "rank": 1,
+          "top": [
+            "P07",
+            "P03",
+            "P01"
+          ]
+        },
+        {
+          "query": "Nemůžu najít zelenou kartu.",
+          "expected": "P08",
+          "rank": 1,
+          "top": [
+            "P08",
+            "P07",
+            "P09"
+          ]
+        },
+        {
+          "query": "Potřebuji do zahraničí potvrzení o povinném ručení.",
+          "expected": "P08",
+          "rank": 1,
+          "top": [
+            "P08",
+            "P06",
+            "P10"
+          ]
+        },
+        {
+          "query": "Kde si vytisknu doklad, že mám auto pojištěné?",
+          "expected": "P08",
+          "rank": 1,
+          "top": [
+            "P08",
+            "P07",
+            "P10"
+          ]
+        },
+        {
+          "query": "Zůstal jsem stát u dálnice, motor nestartuje.",
+          "expected": "P09",
+          "rank": 1,
+          "top": [
+            "P09",
+            "P01",
+            "P10"
+          ]
+        },
+        {
+          "query": "Potřebuji odtáhnout vůz do servisu.",
+          "expected": "P09",
+          "rank": 1,
+          "top": [
+            "P09",
+            "P10",
+            "P01"
+          ]
+        },
+        {
+          "query": "Komu volat při poruše na cestě?",
+          "expected": "P09",
+          "rank": 1,
+          "top": [
+            "P09",
+            "P10",
+            "P01"
+          ]
+        },
+        {
+          "query": "Auto zmizelo z parkoviště, policie už to řeší.",
+          "expected": "P10",
+          "rank": 1,
+          "top": [
+            "P10",
+            "P01",
+            "P11"
+          ]
+        },
+        {
+          "query": "V noci mi někdo ukradl vůz.",
+          "expected": "P10",
+          "rank": 1,
+          "top": [
+            "P10",
+            "P01",
+            "P11"
+          ]
+        },
+        {
+          "query": "Jak ohlásit odcizení automobilu?",
+          "expected": "P10",
+          "rank": 1,
+          "top": [
+            "P10",
+            "P01",
+            "P09"
+          ]
+        },
+        {
+          "query": "Kamínek od náklaďáku mi udělal pavouka na předním okně.",
+          "expected": "P11",
+          "rank": 1,
+          "top": [
+            "P11",
+            "P01",
+            "P10"
+          ]
+        },
+        {
+          "query": "Jak vyfotím prasklé čelní sklo?",
+          "expected": "P11",
+          "rank": 1,
+          "top": [
+            "P11",
+            "P01",
+            "P10"
+          ]
+        },
+        {
+          "query": "Na skle před řidičem je po nárazu rýha.",
+          "expected": "P11",
+          "rank": 1,
+          "top": [
+            "P11",
+            "P01",
+            "P02"
+          ]
+        },
+        {
+          "query": "Kam bezpečně nahrát přílohy?",
+          "expected": "P12",
+          "rank": 1,
+          "top": [
+            "P12",
+            "P05",
+            "P01"
+          ]
+        },
+        {
+          "query": "Nechci posílat citlivé dokumenty mailem, je jiná možnost?",
+          "expected": "P12",
+          "rank": 1,
+          "top": [
+            "P12",
+            "P02",
+            "P05"
+          ]
+        },
+        {
+          "query": "Kde je formulář pro vložení souborů ke škodě?",
+          "expected": "P12",
+          "rank": 1,
+          "top": [
+            "P12",
+            "P01",
+            "P02"
+          ]
+        }
+      ],
+      "demo": [
+        [
+          0.6287999749183655,
+          0.5199099779129028,
+          0.4919300079345703,
+          0.5080299973487854,
+          0.4288100004196167,
+          0.4620800018310547,
+          0.5189800262451172,
+          0.4867500066757202,
+          0.49371999502182007,
+          0.5152999758720398,
+          0.5883399844169617,
+          0.45548999309539795,
+          0.39458999037742615,
+          0.5168499946594238,
+          0.5006600022315979
+        ],
+        [
+          0.6244999766349792,
+          0.605970025062561,
+          0.5373799800872803,
+          0.5154200196266174,
+          0.4339599907398224,
+          0.4818199872970581,
+          0.5182300209999084,
+          0.4493800103664398,
+          0.5938599705696106,
+          0.5325300097465515,
+          0.5260599851608276,
+          0.45886000990867615,
+          0.5677199959754944,
+          0.701200008392334,
+          0.6501500010490417
+        ],
+        [
+          0.5593900084495544,
+          0.4958600103855133,
+          0.6553800106048584,
+          0.5829300284385681,
+          0.40591999888420105,
+          0.45493000745773315,
+          0.4767099916934967,
+          0.37935999035835266,
+          0.4669100046157837,
+          0.4965299963951111,
+          0.555869996547699,
+          0.3885500133037567,
+          0.43678998947143555,
+          0.487309992313385,
+          0.5205600261688232
+        ],
+        [
+          0.4480400085449219,
+          0.43483999371528625,
+          0.4428200125694275,
+          0.45746999979019165,
+          0.49660998582839966,
+          0.4147300124168396,
+          0.4470199942588806,
+          0.40849000215530396,
+          0.3697800040245056,
+          0.41738998889923096,
+          0.44648000597953796,
+          0.39934998750686646,
+          0.407150000333786,
+          0.40362000465393066,
+          0.4257499873638153
+        ],
+        [
+          0.5990700125694275,
+          0.5327600240707397,
+          0.48770999908447266,
+          0.5814499855041504,
+          0.40902000665664673,
+          0.43814998865127563,
+          0.4647800028324127,
+          0.4117499887943268,
+          0.4790099859237671,
+          0.5064299702644348,
+          0.5238199830055237,
+          0.4187699854373932,
+          0.43838000297546387,
+          0.5461199879646301,
+          0.5522000193595886
+        ],
+        [
+          0.5449100136756897,
+          0.5685300230979919,
+          0.5183899998664856,
+          0.534850001335144,
+          0.3919000029563904,
+          0.4489299952983856,
+          0.46595999598503113,
+          0.38552001118659973,
+          0.4524799883365631,
+          0.46935999393463135,
+          0.4538399875164032,
+          0.41620999574661255,
+          0.612309992313385,
+          0.5651199817657471,
+          0.6574100255966187
+        ],
+        [
+          0.6381499767303467,
+          0.5224999785423279,
+          0.4862399995326996,
+          0.5166000127792358,
+          0.399509996175766,
+          0.4323199987411499,
+          0.5032600164413452,
+          0.40421000123023987,
+          0.5141299962997437,
+          0.5485299825668335,
+          0.5633299946784973,
+          0.4021100103855133,
+          0.4775199890136719,
+          0.5700700283050537,
+          0.5809500217437744
+        ]
+      ]
+    }
+  },
+  "winner": "BGE-M3"
+}

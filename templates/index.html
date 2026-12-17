@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emaily · Pojistné události</title>
+<link rel="stylesheet" href="/static/style.css"><script defer src="/static/ui.js"></script>
+</head>
+<body>
+{% macro action(op,t=None) %}
+<input type="hidden" name="token" value="{{session.token}}"><input type="hidden" name="op" value="{{op}}">
+{% if t %}<input type="hidden" name="id" value="{{t.id}}"><input type="hidden" name="revision" value="{{t.updated}}">{% endif %}
+{% endmacro %}
+{% macro badge(p) %}<span class="badge p{{priorities.index(p)}}">{{p}}</span>{% endmacro %}
+{% macro sample(i,label) %}<form method="post" action="/action">{{action('scenario')}}<button name="scenario" value="{{i}}" class="primary">{{label}}</button></form>{% endmacro %}
+<header><nav>
+<a class="brand" href="/"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#087965"/><path d="M6 10l10 8 10-8M6 16l10 8 10-8" stroke="white" stroke-width="2.5" stroke-linejoin="round"/></svg>Emaily</a>
+{% for key,title in [('desk','Tickety'),('quality','Kvalita'),('rules','Pravidla'),('models','Vyhledávání')] %}
+<a class="tab {{'active' if page==key}}" href="/?page={{key}}">{{title}}{% if key=='quality' and changes %} <b>{{changes|length}}</b>{% endif %}</a>
+{% endfor %}
+<span class="mode">{{'Živý model' if live else 'Prezentační režim'}}</span>
+<button class="subtle" data-open="reset">Začít znovu</button>
+</nav></header>
+<main>
+{% for msg in get_flashed_messages() %}<div class="notice" role="status">{{msg}}<button aria-label="Skrýt" data-dismiss>×</button></div>{% endfor %}
+{% if page=='desk' %}
+<div class="row lead"><div><small>SIMULÁTOR PŘÍJMU</small><h1>Pojistné události</h1></div>
+<div class="actions"><button data-open="extras">Další scénáře</button><button class="primary" data-open="new">＋ Vlastní e-mail</button></div></div>
+<form class="steps" action="/action" method="post">{{action('scenario')}}
+{% for s in scenarios[:4] %}{% set done=s.mail.mid in used %}
+<button name="scenario" value="{{loop.index0}}" class="{{'done' if done}}" {{'disabled' if loop.index==2 and scenarios[0].mail.mid not in used}}>
+<span>{{'✓' if done else '0'~loop.index}}</span><div>{{s.name}}<em>{{'Znovu doručit' if done else ['SML-1042','Odpověď na první e-mail','Stížnost k opravě','Re: bez hlaviček'][loop.index0]}}</em></div><i>›</i></button>
+{% endfor %}</form>
+{% if not ticket %}
+<section class="welcome"><div><small>PRVNÍ ZPRÁVA · NÁHLED</small><h2>{{scenarios[0].mail.subject}}</h2><p class="muted">{{scenarios[0].mail.sender}}</p><p class="body">{{scenarios[0].mail.body}}</p>{{sample(0,'Přijmout první e-mail →')}}</div>
+<aside><h3>Co se stane po přijetí</h3><ol><li>Vznikne nový ticket.</li><li>Interní API ověří oprávnění ke smlouvě.</li><li>Pravidla vyberou frontu a správce.</li><li>Pracovník dostane koncept ke kontrole.</li></ol></aside></section>
+{% else %}
+{% set t=ticket %}{% set r=t.route %}{% set last=t.events[-1] %}{% set e=t.override or last %}
+<div class="work">
+<aside class="list"><h3>Všechny tickety <b>{{tickets|length}}</b></h3>
+{% for a in tickets %}<a href="/?id={{a.id}}" class="item {{'selected' if a.id==t.id}}"><div class="row"><code>{{a.id}}</code>{{badge(a.route.priority) if not a.closed else 'Uzavřeno'}}</div>
+<strong>{{a.events[0].mail.subject}}</strong><em>{{a.route.queue}} · {{a.events|length}}×</em></a>{% endfor %}
+</aside>
+<div class="detail">
+<section><div class="row"><div><small>{{t.id}} · {{'UZAVŘENO' if t.closed else 'OTEVŘENO'}}</small><h2>{{r.category}} {{badge(r.priority)}}</h2></div>
+{% if not t.closed %}<div class="actions">{% if t.facts %}<button data-open="correct">Přeřadit</button>{% endif %}
+<form action="/action" method="post">{{action('close',t)}}<button class="dark">Uzavřít</button></form></div>{% endif %}</div>
+<div class="assignment"><div><em>Fronta</em><strong>{{r.queue}}</strong></div><div><em>Odpovědná role</em><strong>{{r.role}}</strong></div><div><em>Správce</em><strong>{{r.person}}</strong></div></div>
+<div class="reason {{'warning' if r.rule in ['R01','R03']}}"><b>{{r.rule if t.override else last.decision}}</b> {{'Ruční přeřazení pracovníkem. Historie je v registru oprav.' if t.override else last.reason}}</div>
+{% if last.previous %}<p class="muted">Předchozí přiřazení · {{last.previous.person}} / {{last.previous.priority}}</p>{% endif %}
+{% if last.mail==scenarios[2].mail and not t.closed %}<p class="hint">{{'Nyní ticket uzavřete. Test najdete v sekci Kvalita.' if t.override else 'Ukázka opravy · Zvolte Přeřadit → Stížnost → Chyba třídění.'}}</p>{% endif %}
+</section>
+<div class="columns"><div>
+<section><h3>Vlákno zpráv <b>{{t.events|length}}</b></h3>
+{% for m in t.events|reverse %}<article><strong>{{m.mail.subject}}</strong><em>{{m.mail.sender}}</em><p class="body">{{m.mail.body}}</p>
+<details><summary>Hlavičky a zpracování</summary><pre>Message-ID  {{m.mail.mid}}
+In-Reply-To  {{m.mail.reply or '—'}}
+References  {{m.mail.refs or '—'}}
+{{m.model}} · pravidla {{m.version}}
+{{m.prediction|tojson if m.prediction else 'Bez extrakce'}}
+{% if m.retrieval %}{{m.retrieval.engine}} · signál újmy {{m.retrieval.signal}}
+{% endif %}{{m.decision}} · {{m.reason}}
+{{m.trace|join('\n')}}</pre></details></article>{% endfor %}</section>
+<section><h3>Koncept odpovědi</h3>
+{% if t.draft or e.author %}<form method="post" action="/action">{{action('save',t)}}
+<textarea aria-label="Koncept odpovědi" name="draft" rows="11" maxlength="4000" {{'readonly' if t.closed}}>{{t.draft}}</textarea><div class="row"><em>{{e.author}}</em>{% if not t.closed %}<button class="primary">Uložit koncept</button>{% endif %}</div></form>
+{% else %}<p class="muted">Koncept pozastaven do ruční kontroly.</p>{% endif %}</section></div>
+<div><section><h3>Ověřená data <b>API</b></h3>
+{% if t.facts %}<dl>{% for key,name in [('client','Klient'),('policy','Smlouva'),('product','Produkt'),('claim','Škoda'),('status','Stav')] %}{% if key in t.facts %}<dt>{{name}}</dt><dd>{{t.facts[key]}}</dd>{% endif %}{% endfor %}</dl>
+{% else %}<p>Interní údaje zůstávají skryté.</p>{% endif %}</section>
+<section><h3>Interní postup</h3>{% if e.passage %}<small>{{e.passage.id}} · {{e.retrieval.engine}}</small><h4>{{e.passage.title}}</h4><p>{{e.passage.text}}</p>
+<em>Podobnost {{e.passage.score}} · pořadí před filtrem {{e.passage.rank}}.</em>{% else %}<p class="muted">Žádná použitá pasáž.</p>{% endif %}</section></div></div>
+</div></div>
+<dialog id="correct"><form method="post" action="/action">{{action('correct',t)}}<h2>Přeřadit {{t.id}}</h2>
+<label>Kategorie a fronta<select name="rule" required><option value="">Vyberte kategorii</option>{% for rule in rules.rules if rule.id not in ['R01','R05'] %}<option value="{{rule.id}}" data-priority="{{rule.priority}}">{{rule.category}} · {{rule.queue}}</option>{% endfor %}</select></label>
+<label>Priorita<select name="priority">{% for p in priorities %}<option>{{p}}</option>{% endfor %}</select></label>
+<label>Důvod<select name="reason" required><option value="">Vyberte důvod</option>{% for reason in reasons %}<option>{{reason}}</option>{% endfor %}</select></label><p>Pro novou kategorii vznikne nový koncept. Potvrzením chyby připravíte po uzavření test.</p>
+<div class="actions"><button type="button" data-close>Zrušit</button><button class="primary">Uložit přeřazení</button></div></form></dialog>
+{% endif %}
+<dialog id="new"><form action="/action" method="post">{{action('new')}}<h2>Vlastní fiktivní e-mail</h2><p>Vkládejte jen smyšlené údaje.</p>
+<label>Simulovaná identita<select name="sender"><option>jana@demo.invalid</option><option>marek@demo.invalid</option><option>neznamy@demo.invalid</option></select></label>
+<label>Předmět<input required name="subject" maxlength="160"></label><label>Text zprávy<textarea name="body" rows="5" required maxlength="1600" placeholder="Např. Hlásím škodu na vozidle, SML-1042."></textarea></label>
+<label>Message-ID<input required name="mid" value="{{mid}}"></label>
+<label>In-Reply-To<input name="reply" placeholder="&lt;a@demo.invalid&gt;"></label><label>References<input name="refs" placeholder="ID oddělená mezerou"></label>
+<div class="actions"><button type="button" data-close>Zrušit</button><button class="primary">Přijmout zprávu</button></div></form></dialog>
+<dialog id="extras"><h2>Další scénáře</h2>{% for s in scenarios[4:] %}{{sample(loop.index0+4,s.name)}}{% endfor %}<button data-close>Zavřít</button></dialog>
+{% elif page=='quality' %}
+<small>KONTROLA KVALITY</small><h1>Registr oprav</h1>
+<p>Test vzniká po uzavření ticketu s potvrzenou chybou třídění. Změny pravidel a trénování modelu jsou oddělené.</p>
+{% for c in changes %}<section><div class="row"><h3><a href="/?id={{c.ticket}}">{{c.ticket}}</a> · {{c.reason}}</h3>
+{% if c.test %}<form method="post" action="/action">{{action('test')}}<input type="hidden" name="index" value="{{loop.index0}}"><button class="primary">Spustit test</button></form>{% endif %}</div>
+{% for z in [c.before,c.after] %}<p><b>{{'Původně' if loop.first else 'Oprava'}}</b> {{z.category}} · {{z.queue}} · {{z.priority}} · {{z.person}}</p>{% endfor %}
+<em>{{c.at[:19]}} UTC · pravidla {{c.version}} · {{c.model}}</em>
+{% for run in c.runs|reverse %}<p class="reason {{'warning' if not run.passed}}">{{'Prošel' if run.passed else 'Neprošel'}} · {{run.actual.category}} / {{run.actual.queue}} / {{run.actual.priority}} · v{{run.version}} · {{run.model}}</p>{% endfor %}</section>
+{% else %}<section>Zatím bez oprav. V části Tickety otevřete scénář 03.</section>{% endfor %}
+{% elif page=='rules' %}
+<small>VERZE {{rules.version}}</small><h1>Směrovací pravidla</h1>
+<section class="scroll"><table><thead><tr>{% for h in ['ID','Podmínka','Kategorie','Fronta','Priorita','Role','Při nejistotě'] %}<th>{{h}}</th>{% endfor %}</tr></thead>
+<tbody>{% for r in rules.rules %}<tr>{% for key in ['id','condition','category','queue','priority','role','uncertainty'] %}<td>{{r[key]}}</td>{% endfor %}</tr>{% endfor %}</tbody></table></section>
+{% else %}
+<small>ČESKÉ DOTAZY · 12 POSTUPŮ</small><h1>Kvalita vyhledávání</h1>
+{% if report %}<p>Počet dotazů, u kterých se správný postup umístil první nebo v první trojici. Výběr podle Top 1, při shodě podle Top 3.</p>
+<div class="compare">{% for k,v in report.results.items() %}<section><h2>{{k}} {{' ✓' if k==report.winner}}</h2><em>{{v.model}}</em>
+{% for field,label in [('first','Top 1'),('three','Top 3')] %}<p>{{label}} · <strong>{{v[field]}} / {{report.count}} &nbsp; {{(100*v[field]/report.count)|round(1)}} %</strong></p><progress value="{{v[field]}}" max="{{report.count}}"></progress>{% endfor %}</section>{% endfor %}</div>
+<section class="scroll"><h3>Pořadí správného postupu</h3><table><thead><tr><th>Dotaz</th><th>Cíl</th><th>SBERT</th><th>BGE-M3</th></tr></thead><tbody>
+{% for row in report.results.SBERT.rows %}<tr><td>{{row.query}}</td><td>{{row.expected}}</td><td>{{row.rank}}.</td><td>{{report.results['BGE-M3'].rows[loop.index0].rank}}.</td></tr>{% endfor %}</tbody></table></section>
+{% else %}<p>Pro tuto verzi dat chybí měření. Spusťte python benchmark.py.</p>{% endif %}
+{% endif %}
+<footer>Emaily · Pouze smyšlená data · Odesílání není připojeno</footer>
+</main>
+<dialog id="reset"><form method="post" action="/action">{{action('reset')}}<h2>Začít znovu?</h2><p>Vymažete místní ukázkové tickety, koncepty a registr oprav.</p><div class="actions"><button type="button" data-close>Zrušit</button><button class="dark">Vymazat ukázku</button></div></form></dialog>
+</body></html>

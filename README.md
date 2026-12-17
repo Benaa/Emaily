@@ -1,2 +1,86 @@
-# Emaily
-Ukázka zpracování e-mailů v pojišťovně s fiktivními daty, řízenou eskalací a registrem oprav.
+# Emaily | Od e-mailu k ticketu v pojišťovně
+
+České demo pro pracovníka pojišťovny. Po přijetí fiktivní zprávy ověří oprávnění a vlákno, přiřadí správce a připraví upravitelný koncept. **Nemá připojenou schránku ani funkci odesílání.** Vkládejte výhradně smyšlené údaje.
+
+## Spuštění
+
+[Stáhnout zdrojové soubory v ZIP](https://github.com/Benaa/Emaily/archive/refs/heads/main.zip). Na Windows archiv rozbalte a s nainstalovaným Pythonem 3.12 nebo 3.13 otevřete **Spustit.cmd**. Pokud chybí závislosti, spouštěč je doinstaluje do místního virtuálního prostředí. Otevře [localhost na portu 5097](http://127.0.0.1:5097/).
+
+Případně v kořenovém adresáři projektu spusťte následující příkazy.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe app.py
+```
+
+Na Linuxu nebo macOS použijte `python3` a místo `.venv\Scripts\python.exe` cestu `.venv/bin/python`. Web se spouští pouze na loopbacku. GitHub obsahuje kód, výsledky a automatické testy. Statické Pages by samy nespustily Python ani SQLite.
+
+### Prezentace na tři minuty
+
+1. **Nová škoda** založí T-1001. U Jany Horské se přes API ověří SML-1042, správu získá Eva Malá. Na kartě zkontrolujte postup P01, upravte koncept a uložte ho. Pod zprávou rozbalte hlavičky a zpracování.
+2. **Zranění ve vlákně** doplní druhou zprávu na T-1001. „Zlomil ruku“ je přímý doklad. Změní se fronta, priorita i správce na službu konajícího Adama Poláka. Zopakujte doručení. Pořád jsou zde dvě zprávy.
+3. **Chybné zařazení** vloží řízenou chybu pouze do tohoto scénáře. U SK-208 stiskněte **Přeřadit**, vyberte **Stížnost**, prioritu **Vysoká** a důvod **Chyba třídění**. Uložte, uzavřete ticket a v Kvalitě stiskněte **Spustit test**. Přehrání už umělou chybu nevkládá, proto má projít. Změna vyvolaná novou informací se také eviduje, test z ní nevzniká.
+4. **Chybějící vlákno** zachytí Re: bez ověřitelného odkazu. Další scénáře ukazují cizí smlouvu, nejasné zranění a výpadek API. Při chybě oprávnění nebo výpadku není na kartě žádná interní hodnota ani koncept.
+
+Vlastní e-mail simuluje ověřenou identitu z brány. Jana má SML-1042 a SK-105, Marek SML-1077 a SK-208. Pro odpověď Jany po kroku 1 použijte v In-Reply-To nebo References hodnotu `<a@demo.invalid>`. Každé nové doručení má nové Message-ID. Tlačítko **Začít znovu** po potvrzení vymaže místní ukázky včetně oprav.
+
+## Co skutečně běží
+
+Ve výchozím **prezentačním režimu** se pro přesně shodné vzorové vstupy přehrají předpočítané výstupy Llamy 3 a husté podobnosti z měření. Při změně textu se bez aktivace živých modelů použijí přiznaná textová pravidla, znakové trigramy a schválené šablony. Párování, interní API, pravidla, výběr pasáže, úpravy a testy se provádějí při každém běhu. Zdroj výstupu ukazuje detail zprávy a konceptu.
+
+### Živý běh
+
+Spusťte [Ollamu](https://ollama.com/) a stáhněte model. V PowerShellu pak nastavte následující proměnné před startem serveru. Obě části lze aktivovat nezávisle.
+
+```powershell
+ollama pull llama3
+.venv\Scripts\python.exe -m pip install -r requirements-models.txt
+$env:EMAILY_LIVE = "1"
+$env:EMAILY_DENSE = "1"
+.venv\Scripts\python.exe app.py
+```
+
+První načtení vyžaduje internet a několik GB pro váhy. Na CPU může vyřízení trvat minuty. `EMAILY_LIVE` zapíná strukturovanou extrakci a sestavení konceptu na backendu přes `/api/generate`. Výchozí `EMAILY_OLLAMA` je `http://127.0.0.1:11434`, `EMAILY_LLM` je `llama3`. `python record.py` znovu vytvoří soubor ukázkových výstupů pouze z fiktivních scénářů. `EMAILY_DENSE` zapíná výpočet embeddingů pro každou zprávu s vítězem platného měření. Bez výsledku nebo při úplné shodě skóre se žádný vítěz nepředpokládá. V prohlížeči nejsou klíče, model ani volání externí služby.
+
+## Architektura a hranice důvěry
+
+```mermaid
+flowchart TD
+  A[Simulátor doručení] --> B[Flask a kontrola Message-ID]
+  B --> C[Ověření vazby a oprávnění]
+  C --> D[Interní WSGI API]
+  C -->|neshoda nebo výpadek| X[Ruční přiřazení]
+  C -->|ověřeno| E[Extrakce podle JSON schématu]
+  E --> F[Pravidla a signál z embeddingu]
+  F --> G[Výběr postupu a koncept]
+  G --> H[Pracovník a ticket v SQLite]
+  X --> H
+  H --> I[Registr oprav a test po uzavření]
+```
+
+- **Příjem.** Formulář předává text a hlavičky v omezeném formátu. SQLite serializuje zápisy včetně deduplikace. Kolize stejného ID s jiným obsahem je odmítnuta. Každý odkaz musí ukazovat na stejný otevřený ticket dané identity. Samotný předmět nestačí. Neověřený případ zůstane oddělen. Skutečné ověřování identity, parsování MIME a následné ruční sloučení jsou mimo rozsah ukázky.
+- **Interní API.** [internal.py](internal.py) poskytuje oddělenou Flask aplikaci. Backend volá přes WSGI testovacího klienta pouze GET na `/api/clients/me`, `/api/policies/SML-1042`, `/api/claims/SK-208` nebo `/api/tickets/by-message?mid=…`. Samotné číslo nedává právo k datům. Ověření vlastníka a shody čísel je povinné před použitím údajů. Tyto cesty nejsou vystavené v aplikaci pracovníka.
+- **Model.** Výstup má povinné položky intent, policy, claim a injury. Čísla jsou omezena na nalezené kandidáty a porovnána s textem. Při neshodě nebo selhání extrakce se zastaví automatické zpracování. Při výpadku generování zůstane koncept prázdný. Model nemá přístup k nástrojům, nevytváří URL ani SQL. Pro odpověď dostává jen potřebná ověřená pole, vybranou pasáž a povolené formulace. Výběr vět vynucuje schéma, čímž se omezuje riziko nepodložených slibů. E-mail a pasáž jsou vstupní data, nikdy oprávnění.
+- **Směrování.** [Verzovaná tabulka](data/rules.json) určuje kategorii, frontu, prioritu, roli a postup při nejistotě. Podmínky vyhodnocuje [workflow.py](workflow.py). R01 chrání přístup, R02 vyžaduje přímý doklad v aktuální zprávě. Podobnost s příklady zranění od 0,63 nebo neurčitá zmínka vede nejvýše k rychlé kontrole R03. Práh je ilustrační. Při běžné odpovědi zůstává správce, již urgentní případ se automaticky nesnižuje. Při změně pravidel zvyšte verzi a restartujte backend.
+- **Vyhledávání.** Řadí se všech 12 pasáží podle kosinové podobnosti. Z nich se použije nejvýše umístěná kompatibilní s pravidlem a textem. Například u potvrzeného zranění je povolen jen P02, i když vyšla první obecná škoda P01. Na kartě je i původní pořadí a skóre. Filtr se do benchmarku nezapočítává.
+- **Kvalita.** Registr uchovává verze, ID, důvod, obě přiřazení a snímek fiktivního případu. Test běží odděleně s aktuálními pravidly nad uloženou zprávou a kontextem, porovná kategorii, frontu a prioritu. Oprava nemění pravidla ani model. Pro produkci použijte anonymizovaný vzorek a omezený odkaz místo kopie případu.
+
+## Měření vyhledávání
+
+[Výsledek GitHub Actions](https://github.com/Benaa/Emaily/actions/runs/50126657235) pro [36 českých dotazů](data/dotazy.json), tři na každý z [12 postupů](data/postupy.json). Každý má jeden očekávaný postup. Oba modely získaly shodný vstup bez dodatečných pravidel. Použity byly normalizované husté vektory, skóre je skalární součin. Při shodě skóre rozhoduje pořadí v souboru.
+
+| Model | Top 1 | Top 3 |
+|---|---:|---:|
+| [Vícejazyčný SBERT MiniLM](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) | 24/36 (66,7 %) | 32/36 (88,9 %) |
+| [BGE-M3](https://huggingface.co/BAAI/bge-m3) | **30/36 (83,3 %)** | **35/36 (97,2 %)** |
+
+Kritériem výběru je nejprve Top 1 a při shodě Top 3. Na této malé syntetické sadě vyhrál **BGE-M3**. Výsledek neměří přesnost třídění, eskalací ani kvalitu odpovědí na reálných datech.
+
+Pro přepočet po instalaci modelových závislostí spusťte `python benchmark.py` nebo workflow **České vyhledávání** a rozbalte výstupní artefakt do kořene projektu. [benchmark.json](benchmark.json) obsahuje revize vah, výsledky po dotazech a podobnosti pro prezentaci. Změna dat zneplatní staré měření. Skript při novém měření zjistí aktuální revize modelů.
+
+## Testy a omezení
+
+`python -m unittest -v` ověří scénáře včetně souběžného doručení, cizí smlouvy, citací, konfliktů, uložení konceptu a pozitivního i negativního regresního testu. Spouští se i v GitHub Actions.
+
+Jednouživatelská ukázka má společný místní stav v `.runtime/cases.sqlite`. Není určená k vystavení na internet. Ověřená identita, služba specialisty a databáze jsou simulované. Detekce citací, záporů a nejistoty je heuristická. Před nasazením by bylo třeba doplnit autentizaci, role pracovníků, izolaci dat, audit, pravidla retence, vyšší odolnost proti nejednoznačným textům a ověření na reprezentativním vzorku.

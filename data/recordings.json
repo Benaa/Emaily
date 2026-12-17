@@ -1,0 +1,47 @@
+{
+  "model": "llama3/prompt-2",
+  "extract": {
+    "Poškozený nárazník\nDobrý den,\nna parkovišti mi jiné auto poškodilo zadní nárazník. Mám smlouvu SML-1042. Co mám k nahlášení škody doložit?\n\nJana": {
+      "intent": "damage",
+      "policy": "SML-1042",
+      "claim": "",
+      "injury": false
+    },
+    "Re: Poškozený nárazník\nDobrý den,\ndoplňuji, že spolujezdec si při nárazu zlomil ruku. Odvezli ho na pohotovost. Jak mám postupovat?\n\nJana": {
+      "intent": "damage",
+      "policy": "",
+      "claim": "",
+      "injury": true
+    },
+    "Postup při řešení škody\nDobrý den,\npodávám formální stížnost na postup likvidátora škody SK-208. Žádám o přezkoumání.\n\nMarek": {
+      "intent": "complaint",
+      "policy": "",
+      "claim": "SK-208",
+      "injury": false
+    },
+    "Doplnění k nehodě\nU smlouvy SML-1042 nevím, jestli byl někdo zraněn. Možná ho odvezli na vyšetření.": {
+      "intent": "status",
+      "policy": "SML-1042",
+      "claim": "",
+      "injury": false
+    }
+  },
+  "draft": {
+    "P01SML-1042": {
+      "passage": "Při poškození vozidla požádejte o fotografie poškození a společný záznam o nehodě, pokud je klient dosud nedodal. Neslibujte výši plnění.",
+      "text": "Dobrý den,\n\nděkujeme za zprávu ke smlouvě SML-1042.\n\nPokud jste podklady ještě neposlali, prosíme o fotografie poškození a společný záznam o nehodě.\n\nS pozdravem\nTým pojišťovny"
+    },
+    "P02SML-1042": {
+      "passage": "Pokud došlo ke zranění účastníka nehody nebo lékařskému ošetření, potvrďte předání specialistovi. Lékařské zprávy nevyžadujte běžným e-mailem.",
+      "text": "Dobrý den,\n\nděkujeme za zprávu ke smlouvě SML-1042.\n\nPřípad jsme předali specialistovi na újmy na zdraví. Lékařské zprávy nám prosím neposílejte e-mailem.\n\nS pozdravem\nTým pojišťovny"
+    },
+    "P03SML-1077": {
+      "passage": "Při stížnosti na postup pojišťovny potvrďte přijetí podnětu k přezkoumání. Výsledek šetření nepředjímejte.",
+      "text": "Dobrý den,\n\nděkujeme za zprávu ke smlouvě SML-1077.\n\nVaši stížnost jsme předali týmu stížností k přezkoumání.\n\nS pozdravem\nTým pojišťovny"
+    },
+    "P01SML-1077": {
+      "passage": "Při poškození vozidla požádejte o fotografie poškození a společný záznam o nehodě, pokud je klient dosud nedodal. Neslibujte výši plnění.",
+      "text": "Dobrý den,\n\nděkujeme za zprávu ke smlouvě SML-1077.\n\nPokud jste podklady ještě neposlali, prosíme o fotografie poškození a společný záznam o nehodě.\n\nS pozdravem\nTým pojišťovny"
+    }
+  }
+}
