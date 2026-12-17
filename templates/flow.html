@@ -1,27 +1,25 @@
+{% macro num(v) %}{{'%.3f'|format(v)|replace('.',',')}}{% endmacro %}
+{% set last = ticket.events[-1] if ticket else none %}
+{% set gate = last.gate if last and last.gate else none %}
+{% set stopped = ticket and ticket.route.rule in ['R01','R03','R08'] %}
 {% set stages = [
-('Příjem e-mailu','Párování vlákna','Message-ID brání duplicitám. Odpověď se připojí jen podle jednoznačných hlaviček In-Reply-To nebo References a po ověření odesílatele.'),
-('Interní API','Ověření údajů','Backend ověří oprávnění odesílatele ke smlouvě a škodě. Při neshodě nebo výpadku API předá zprávu podatelně bez interních údajů.'),
-('Třídění pomocí AI','Typ a čísla případu','Model navrhne kategorii, čísla a signál zranění ve stanoveném schématu. Backend porovná čísla s textem. Model nemá přímý přístup k interním službám.'),
-('Směrování','Fronta a priorita','Pravidla určí frontu a správce. Konkrétní důkaz zranění zvýší prioritu. Pouhá podobnost nebo nejasná formulace vede k rychlé ruční kontrole.'),
-('Koncept odpovědi','Postupy a RAG','Vyhledávání podle významu seřadí interní postupy. Model použije povolenou pasáž a ověřené údaje. Vznikne upravitelný návrh odpovědi.'),
-('Kontrola ticketu','Správce případu','Pracovník zkontroluje přiřazení a koncept. Může jej upravit, ticket přeřadit s uvedením důvodu nebo uzavřít. Demo nic neodesílá.')
+('Příjem e-mailu','Message-ID','Nové Message-ID vstupuje do zpracování. Opakované doručení stejné zprávy se ignoruje. Konflikt obsahu se stejným ID se odmítne.'),
+('Sanity check','Hlavičky a API','Kontrola ověří nový text bez citací, formát hlaviček, vazbu na vlákno a oprávnění ke smlouvě či škodě přes interní API. Při neshodě se zpracování zastaví ještě před embeddingem.'),
+('Embedding',report.winner if report and report.winner else 'Podobnost','Vektor zprávy se porovná s interními postupy a příklady zranění. O volbě modelu rozhoduje nejvyšší kosinová podobnost s postupem. Toto skóre nevyjadřuje pravděpodobnost správné odpovědi.'),
+('Volba AI','Třídění a extrakce','Při skóre pod prahem dostane zprávu silnější model, jinak standardní. Bez hustého embeddingu se volí silnější větev. Obě větve vracejí stejnou strukturu a nemohou měnit oprávnění.'),
+('Eskalace','Riziko a priorita','Konkrétní důkaz zranění v novém textu znamená urgentní prioritu a specialistu ve službě. Nejasný signál vede k rychlé ruční kontrole. Formální stížnost vyřizuje tým stížností.'),
+('Koncept','Postupy a RAG','Pravidla vyberou z výsledků vyhledávání povolený postup. Koncept vychází z něj a z ověřených údajů. Při nejistotě čeká na pracovníka.'),
+('Ticket','Kontrola správcem','Pracovník zkontroluje přiřazení a koncept. Může jej upravit, ticket přeřadit s uvedením důvodu nebo uzavřít. Demo nic neodesílá.')
 ] %}
 {% set icons = [
 'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM2 6l10 7L22 6',
 'M12 2 3.5 5.5V11c0 5 4 9 8.5 11 4.5-2 8.5-6 8.5-11V5.5ZM8.5 12l2.5 2.5 5-5',
+'M3 11v2m4-6v10m5-14v18m5-15v12m4-8v4',
 'M10 3c1 6 2 7 8 8-6 1-7 2-8 8-1-6-2-7-8-8 6-1 7-2 8-8ZM19 2v5m-2.5-2.5h5M19 16v6m-3-3h6',
 'M3 12h4c5 0 3-7 8-7h6m-3-3 3 3-3 3M7 12c5 0 3 7 8 7h6m-3-3 3 3-3 3',
 'M20 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h7M9 15l1-4 9-9 3 3-9 9-4 1Zm8-11 3 3',
 'M14 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm2 5 3 3 5-6'
 ] %}
-<div class="chooser" role="group" aria-label="Varianty vzhledu">
-<small>Náhled</small>
-{% for name in ['Cesta zprávy','Architektura','Poštovní linka','Procesní mapa','Kompaktní'] %}
-<button type="button" data-choice="{{loop.index}}" title="{{name}}" aria-label="0{{loop.index}} {{name}}">0{{loop.index}} <span>{{name}}</span></button>
-{% endfor %}
-</div>
-{% set last = ticket.events[-1] if ticket else none %}
-{% set stopped = ticket and ticket.route.rule in ['R01','R03','R08'] %}
 <section class="flow" aria-label="Diagram zpracování e-mailu">
 <div class="flow-head">
 <h1>Od e-mailu k ticketu</h1>
@@ -31,17 +29,41 @@
 <div class="rail">
 {% for title,sub,info in stages %}
 {% set n = loop.index %}
-{% set skipped = ticket and ((n==5 and not (ticket.override or last).passage) or (n==3 and not last.prediction) or (n==2 and not last.trace)) %}
-<button type="button" class="stage s{{n}} {{'bypass' if skipped}} {{'reached' if ticket and not skipped}}" data-info="{{info}}" aria-expanded="false" aria-controls="explain">
+{% set skipped = ticket and ((n==6 and not (ticket.override or last).passage) or (n==3 and not last.retrieval) or (n==4 and not gate and not last.prediction) or (n==5 and last.decision=='R01')) %}
+{% set failed = ticket and ((n==2 and last.sanity is false) or (n==4 and gate and not last.prediction)) %}
+{% if ticket %}
+  {% if n==2 and last.sanity %}{% set sub='Ověřeno' %}{% endif %}
+  {% if n==3 and gate %}{% set sub='Podobnost ' ~ num(gate.score) if gate.score is not none else 'Textová shoda' %}{% endif %}
+  {% if n==4 and gate %}{% set sub='Silnější AI' if gate.review else 'Standardní AI' %}{% endif %}
+  {% if n==5 %}{% set sub=ticket.route.priority ~ ' priorita' %}{% endif %}
+  {% if n==7 %}{% set sub=ticket.route.person %}{% endif %}
+{% endif %}
+<button type="button" class="stage s{{n}} {{'bypass' if skipped}} {{'reached' if ticket and not skipped}} {{'blocked' if failed}} {{'urgent' if ticket and n==5 and ticket.route.priority=='Urgentní'}}" data-info="{{info}}" aria-expanded="false" aria-controls="explain">
 <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons[loop.index0]}}"/></svg></span>
-<span class="label"><strong>{{title}}</strong><em>{{'Přeskočeno' if skipped else sub}}</em></span>
-<span class="seq">0{{n}}</span>
+<span class="label"><strong>{{title}}</strong><em>{{'Zastaveno' if failed else 'Přeskočeno' if skipped else sub}}</em></span>
 </button>
 {% endfor %}
 </div>
-<div class="detours">
-<a href="/?page=rules" class="{{'manual' if stopped}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v10a4 4 0 0 0 4 4h11m-5-5 5 5-5 5"/></svg>Nejistota <span>→</span> Ruční kontrola</a>
-<a href="/?page=quality"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 3 8M3 4v7h7"/></svg>Potvrzená chyba <span>→</span> Test po uzavření</a>
-</div>
 <div id="explain" hidden role="status"></div>
+{% if gate %}
+<div class="outcome"><strong>{{last.retrieval.engine}}</strong> · {{gate.top}} · {% if gate.score is none %}Bez embeddingu{% else %}{{num(gate.score)}} {{'<' if gate.review else '≥'}} {{num(gate.threshold)}}{% endif %} → {{last.model}} <span>·</span> Signál zranění {{num(last.retrieval.signal)}}</div>
+{% elif ticket and last.sanity is false %}<div class="outcome warning">{{last.reason}} AI se nespustila.</div>{% endif %}
+<div class="threshold">
+<div class="adjust">
+<label for="threshold">Práh pro silnější AI</label>
+<input id="threshold" type="range" min="0" max="1" step="0.001" value="{{threshold}}" aria-describedby="threshold-help">
+<output for="threshold" id="value">{{num(threshold)}}</output>
+<em id="threshold-help">Nové zprávy pod prahem třídí silnější AI{% if not live %} (simulace){% endif %}.</em>
+</div>
+<div class="examples">
+{% for score in examples %}
+<div data-score="{{score}}"><span>0{{loop.index}} · {{scenarios[loop.index0].name}}</span><code>{{num(score)}}</code> → <strong></strong></div>
+{% else %}<em>Chybí platné měření embeddingů.</em>{% endfor %}
+</div>
+</div>
+<div class="detours">
+<a href="/?page=rules" class="{{'manual' if stopped}}">Nejistota <span>→</span> Ruční kontrola</a>
+<a href="/?page=rules" class="{{'danger' if ticket and ticket.route.rule=='R02'}}">Potvrzené zranění <span>→</span> Urgentní priorita</a>
+<a href="/?page=quality">Potvrzená chyba <span>→</span> Test po uzavření</a>
+</div>
 </section>

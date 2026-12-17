@@ -1,32 +1,26 @@
-(() => {
-  const root = document.documentElement
-  const url = new URL(location.href)
-  const key = 'emaily-view'
-  let chosen = url.searchParams.get('v')
-  try { chosen ||= localStorage.getItem(key) } catch {}
-  root.dataset.view = /^[1-5]$/.test(chosen) ? chosen : '1'
-
-  document.addEventListener('DOMContentLoaded', () => {
-    const buttons = document.querySelectorAll('[data-choice]')
-    if (!buttons.length) return
-    const select = value => {
-      root.dataset.view = value
-      buttons.forEach(b => b.setAttribute('aria-pressed', b.dataset.choice === value))
-      try { localStorage.setItem(key, value) } catch {}
-    }
-    select(root.dataset.view)
-    buttons.forEach(b => b.addEventListener('click', () => {
-      select(b.dataset.choice)
-      url.searchParams.set('v', b.dataset.choice)
-      history.replaceState(null, '', url)
-    }))
-    const explain = document.getElementById('explain')
-    const stages = document.querySelectorAll('.stage')
-    stages.forEach(stage => stage.addEventListener('click', () => {
-      const open = stage.getAttribute('aria-expanded') !== 'true'
-      stages.forEach(s => s.setAttribute('aria-expanded', open && s === stage))
-      explain.hidden = !open
-      explain.textContent = open ? stage.dataset.info : ''
-    }))
-  })
-})()
+const slider = document.getElementById('threshold')
+if (slider) {
+  const format = new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: 3 })
+  const refresh = () => {
+    const threshold = slider.valueAsNumber
+    document.getElementById('value').value = format.format(threshold)
+    document.querySelectorAll('input[name=threshold]').forEach(field => {
+      field.value = slider.value
+    })
+    document.querySelectorAll('[data-score]').forEach(example => {
+      const review = Number(example.dataset.score) < threshold
+      example.querySelector('strong').textContent = review ? 'Silnější AI' : 'Standardní AI'
+      example.classList.toggle('review', review)
+    })
+  }
+  slider.addEventListener('input', refresh)
+  refresh()
+  const explain = document.getElementById('explain')
+  const stages = document.querySelectorAll('.stage')
+  stages.forEach(stage => stage.addEventListener('click', () => {
+    const open = stage.getAttribute('aria-expanded') !== 'true'
+    stages.forEach(s => s.setAttribute('aria-expanded', open && s === stage))
+    explain.hidden = !open
+    explain.textContent = open ? stage.dataset.info : ''
+  }))
+}

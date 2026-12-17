@@ -1,15 +1,16 @@
 <!doctype html>
-<html lang="cs" data-view="1">
+<html lang="cs">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Workflow emailu · Pojistné události</title>
 <link rel="stylesheet" href="/static/style.css">
 <link rel="stylesheet" href="/static/views.css">
-<script src="/static/views.js"></script>
+<script defer src="/static/views.js"></script>
 <script defer src="/static/ui.js"></script>
 </head>
 <body>
 {% macro action(op,t=None) %}
+{% if op in ['scenario','new'] %}<input type="hidden" name="threshold" value="{{threshold}}">{% endif %}
 <input type="hidden" name="token" value="{{session.token}}"><input type="hidden" name="op" value="{{op}}">
 {% if t %}<input type="hidden" name="id" value="{{t.id}}"><input type="hidden" name="revision" value="{{t.updated}}">{% endif %}
 {% endmacro %}
@@ -39,7 +40,7 @@
 </button></form>
 {% if not ticket %}
 <section class="welcome"><div><small>PRVNÍ ZPRÁVA · NÁHLED</small><h2>{{scenarios[0].mail.subject}}</h2><p class="muted">{{scenarios[0].mail.sender}}</p><p class="body">{{scenarios[0].mail.body}}</p>{{sample(0,'Přijmout první e-mail →')}}</div>
-<aside><h3>Co se stane po přijetí</h3><ol><li>Vznikne nový ticket.</li><li>Interní API ověří oprávnění ke smlouvě.</li><li>Pravidla vyberou frontu a správce.</li><li>Pracovník dostane koncept ke kontrole.</li></ol></aside></section>
+<aside><h3>Co se stane po přijetí</h3><ol><li>Vstupní kontrola ověří zprávu, vlákno a oprávnění přes API.</li><li>Embedding vyhledá podobné postupy. Práh určí, který model zprávu zařadí.</li><li>Pravidla posoudí zranění a určí prioritu i správce.</li><li>Pracovník dostane ticket s konceptem ke kontrole.</li></ol></aside></section>
 {% else %}
 {% set t=ticket %}{% set r=t.route %}{% set last=t.events[-1] %}{% set e=t.override or last %}
 <div class="work">
@@ -62,7 +63,9 @@
 <details><summary>Hlavičky a zpracování</summary><pre>Message-ID  {{m.mail.mid}}
 In-Reply-To  {{m.mail.reply or '—'}}
 References  {{m.mail.refs or '—'}}
-{{m.model}} · pravidla {{m.version}}
+{% if m.sanity is defined %}Sanity check · {{'v pořádku' if m.sanity else 'zastaveno'}}
+{% endif %}{% if m.gate %}{{m.gate.top}} · {{'bez embeddingu' if m.gate.score is none else m.gate.score}} · práh {{m.gate.threshold}} → {{'silnější AI' if m.gate.review else 'standardní AI'}}
+{% endif %}{{m.model}} · pravidla {{m.version}}
 {{m.prediction|tojson if m.prediction else 'Bez extrakce'}}
 {% if m.retrieval %}{{m.retrieval.engine}} · signál újmy {{m.retrieval.signal}}
 {% endif %}{{m.decision}} · {{m.reason}}

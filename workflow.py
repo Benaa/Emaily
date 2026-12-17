@@ -15,6 +15,38 @@ POLICY = read("rules.json")
 RULES = {r["id"]:r for r in POLICY["rules"]}
 LIVE = os.getenv("EMAILY_LIVE") == "1"
 PRIORITIES = ["Běžná","Vysoká","Urgentní"]
+DEFAULT_THRESHOLD = POLICY["reviewThreshold"]
+
+
+def sanity_check(mail, body):
+    """Reject ambiguous input before any embedding or LLM request."""
+    if not body or not mail["subject"].strip():
+        raise Manual("Chybí předmět nebo text nové zprávy.")
+    if len(mail["body"])>1600 or len(mail["subject"])>160:
+        raise Manual("Příliš dlouhá zpráva.")
+    if any(re.search(r"[\r\n\x00]",mail[k]) for k in ("subject","sender","mid","reply","refs")):
+        raise Manual("Nepovolené znaky v hlavičkách.")
+    mid = r"<[a-zA-Z0-9.+_-]{1,80}@demo\.invalid>"
+    if not re.fullmatch(mid,mail["mid"]) or not re.fullmatch(r"[a-z0-9._-]+@demo\.invalid",mail["sender"]):
+        raise Manual("Neplatná identita nebo Message-ID.")
+    refs=mail["refs"].split()
+    if (mail["reply"] and not re.fullmatch(mid,mail["reply"])) or len(refs)>15 or any(
+            not re.fullmatch(mid,ref) for ref in refs):
+        raise Manual("Neplatná hlavička odpovědi.")
+    text=mail["subject"]+"\n"+body
+    policies=set(re.findall(r"\bSML-\d+\b",text.upper()))
+    claims=set(re.findall(r"\bSK-\d+\b",text.upper()))
+    if len(policies)>1 or len(claims)>1:
+        raise Manual("Zpráva obsahuje více čísel smluv nebo škod.")
+    return text,policies,claims
+
+
+def routing(search, threshold):
+    # Never compare character overlap with a threshold for dense vectors.
+    best=search["order"][0]
+    score=search["scores"][best] if search["dense"] else None
+    return dict(top=best, score=score, threshold=threshold,
+                review=score is None or score<threshold)
 
 
 def now():
@@ -39,29 +71,44 @@ def recordings():
         return dict(extract={},draft={})
 
 
-def classify(text, policies, claims):
+def classify(text, policies, claims, review=False):
     if LIVE:
+        if review:
+            target=llm.REVIEW_MODEL
+            if not target or target==llm.MODEL:
+                raise Manual("Silnější model není nakonfigurovaný. Nutná ruční kontrola.")
+            return llm.extract(text,sorted(policies),sorted(claims),model=target), target+"/prompt-2"
         return llm.extract(text,sorted(policies),sorted(claims)), llm.VERSION
     data = recordings()
+    if review and text in data["extract"]:
+        # A labelled stand-in for a separately deployed model, never a live call.
+        prediction=data["extract"][text].copy()
+        if injury(text.split("\n",1)[1])[1]:
+            prediction.update(injury=True,intent="damage")
+        return prediction, "Silnější AI · simulace v1"
     if text in data["extract"]:
         return data["extract"][text], data["model"]+" · záznam"
     typ = ("complaint" if re.search("stížnost|přezkoum",text,re.I) else
            "status" if re.search("stav|průběh|vyřízen",text,re.I) else
            "damage" if re.search("škod|nehod|poško|náraz",text,re.I) else "other")
     return dict(intent=typ,policy=next(iter(policies),""),claim=next(iter(claims),""),
-                injury=bool(re.search("zran|pohotovost|úraz",text,re.I))), "Textová pravidla v1"
+               injury=bool(re.search("zran|pohotovost|úraz",text,re.I))), (
+                   "Silnější AI · simulace pravidly v1" if review else "Textová pravidla v1")
 
 
 def injury(body):
     uncertain = False
-    evidence = r"\b(zlomil[ai]? (?:si )?(?:ruku|nohu|žebr\w*)|(?:má|utrpěl[ai]?) (?:otevřenou )?zlomeninu|(?:byl[ai]?|je|jsou|jsem|byli) (?:těžce |lehce )?zraněn\w*|(?:se )?zranil[ai]? se|došlo ke zranění|utrpěl[ai]? (?:vážné |lehké )?zranění|má zlomenou (?:ruku|nohu))\b"
+    evidence = (r"\b(?:zlomil[ai]? (?:si )?(?:ruku|nohu|žebr\w*)|(?:má|utrpěl[ai]?) (?:otevřenou )?zlomeninu|"
+                r"(?:byl[ai]?|je|jsou|jsem) (?:při nehodě )?(?:těžce |lehce )?zraněn\w*|"
+                r"se zranil[ai]?|zranil[ai]? se|došlo ke zranění|utrpěl[ai]? (?:vážné |lehké )?zranění|"
+                r"má zlomenou (?:ruku|nohu))\b")
     for sentence in re.split(r"(?<=[.!?])\s+|\n",body.lower()):
         if re.search(r"nikdo|nebyl|nezran|bez zran|nedošlo|není zran|žádn\w* zran",sentence):
             continue
         if re.search(r"zran|zraně|sanit|pohotov|nemocnic|zlom|ošetř|úraz|krvác",sentence):
             uncertain = True
             if re.search(evidence,sentence) and not re.search(
-                    r"nevím|jestli|možná|údajně|asi\b|zda|pokud|prý|nejist|nepotvr|příklad|kdyby|není pravda|netvrdím|vylouč|[?„“\"]",sentence):
+                    r"nevím|jestli|možná|údajně|asi\b|zda|pokud|prý|nejist|nepotvr|příklad|kdyby|není pravda|netvrdím|vylouč|\bby\b|[?„“\"]",sentence):
                 return sentence, True
     return "", uncertain
 
@@ -75,7 +122,7 @@ def decide(event, old, inject):
         return "R02", "Doklad v aktuální zprávě: "+proof
     if old and old["route"]["rule"]=="R02":
         return "R05", "Ověřené pokračování urgentního případu."
-    if hint or score>=0.63 or (pred["injury"] and re.search("lékař|bolest|bolí|újm|záchran",text,re.I)):
+    if hint or score>=POLICY["injuryThreshold"] or (pred["injury"] and re.search("lékař|bolest|bolí|újm|záchran",text,re.I)):
         return "R03","Možná újma bez jednoznačného dokladu. Prověřit ručně."
     if inject:
         return "R06","Simulovaná chyba třídění pro ukázku registru oprav."
@@ -96,7 +143,7 @@ def decide(event, old, inject):
 def draft(event, route):
     event.update(draft="", passage=None, author="")
     doc = RULES[route["rule"]]["doc"]
-    if not doc or not event["facts"]:
+    if not doc or not event["facts"] or not event["retrieval"]:
         return
     facts = {"policy":event["facts"]["policy"]}
     if doc=="P04":
@@ -126,7 +173,9 @@ def draft(event, route):
         event.update(draft="\n\n".join(v[0] for v in choices.values()),author="Schválená šablona")
 
 
-def process(mail, tickets, inject=False, outage=False):
+def process(mail, tickets, inject=False, outage=False, threshold=DEFAULT_THRESHOLD):
+    if not 0<=threshold<=1:
+        raise ValueError("Práh musí být v rozsahu 0 až 1.")
     for t in tickets:
         for e in t["events"]:
             if e["mail"]["mid"] == mail["mid"]:
@@ -134,19 +183,21 @@ def process(mail, tickets, inject=False, outage=False):
                     raise ValueError("Konflikt Message-ID. Zpráva se liší od uložené.")
                 return t, "Duplicitní zpráva ignorována"
     body = current(mail["body"])
-    text = mail["subject"]+"\n"+body
-    policies = set(re.findall(r"\bSML-\d+\b", text.upper()))
-    claims = set(re.findall(r"\bSK-\d+\b", text.upper()))
     event = dict(mail=mail, at=now(), trace=[], version=POLICY["version"], facts={},
+                 sanity=False, gate=None, threshold=threshold,
                  model="Bez modelu",prediction=None,retrieval=None,draft="",passage=None,author="")
     old = None
     try:
-        if not body:
-            raise Manual("Chybí text nové zprávy.")
+        text,policies,claims=sanity_check(mail,body)
         old, facts = verify(mail,tickets,policies.copy(),claims.copy(),event["trace"],outage)
+        event["sanity"]=True
         try:
-            pred, model = classify(text,policies,claims)
-            event.update(prediction=pred,model=model,retrieval=lookup(body))
+            event["retrieval"]=lookup(body)
+            gate=event["gate"]=routing(event["retrieval"],threshold)
+            pred, model = classify(text,policies,claims,gate["review"])
+            event.update(prediction=pred,model=model)
+        except Manual:
+            raise
         except Exception as exc:
             raise Manual("Model není dostupný nebo vrátil neplatný výstup.") from exc
         if pred["policy"]!=next(iter(policies),"") or pred["claim"]!=next(iter(claims),""):
@@ -159,7 +210,22 @@ def process(mail, tickets, inject=False, outage=False):
         except Exception:
             event.update(draft="", author="Generování selhalo, připravte odpověď ručně.")
     except Manual as problem:
-        old, rule, why, route = None, "R01", str(problem), assign("R01")
+        # Model availability must not suppress a verified injury or disclose unverified data.
+        proof,hint=injury(body)
+        if event["sanity"] and not event["prediction"] and (proof or hint or
+                (event["retrieval"] and event["retrieval"]["signal"]>=POLICY["injuryThreshold"])):
+            rule="R02" if proof else "R03"
+            if old and old["route"]["rule"]=="R02":
+                rule="R02"
+            route=assign(rule)
+            why=str(problem)+" "+("Doklad v aktuální zprávě: "+proof if proof else "Prověřit možné zranění.")
+            event["facts"]=facts
+        elif old and event["sanity"] and not event["prediction"]:
+            rule, route = "R05", old["route"].copy()
+            why = str(problem)+" Ověřenou odpověď zkontroluje původní správce."
+            event["facts"]=facts
+        else:
+            old, rule, why, route = None, "R01", str(problem), assign("R01")
     event.update(reason=why, decision=rule, route=route, previous=old["route"] if old else None)
     ticket = old or dict(id=f"T-{1001+len(tickets)}",owner=mail["sender"],events=[],closed=False)
     if not old:
@@ -198,7 +264,7 @@ def replay(item):
         prev = baseline["events"][-1]
         baseline.update(route=latest["previous"] or prev["route"],facts=prev["facts"])
         prior.append(baseline)
-    t,_ = process(latest["mail"],prior)
+    t,_ = process(latest["mail"],prior,threshold=latest.get("threshold",DEFAULT_THRESHOLD))
     item["runs"].append(dict(at=now(),actual=t["route"],version=POLICY["version"],
         model=t["events"][-1]["model"],passed=all(t["route"][k]==item["after"][k]
         for k in ("category","queue","priority"))))

@@ -16,11 +16,22 @@ python -m venv .venv
 
 Na Linuxu nebo macOS použijte `python3` a místo `.venv\Scripts\python.exe` cestu `.venv/bin/python`. Web se spouští pouze na loopbacku. GitHub obsahuje kód, výsledky a automatické testy. Statické Pages by samy nespustily Python ani SQLite.
 
-### Pět náhledů
-
-Na kartě Tickety přepínejte mezi variantami 01–05. Přepnutí zachová rozepsaný koncept. Volbu si pamatuje prohlížeč, konkrétní variantu lze otevřít také adresou např. `http://127.0.0.1:5097/?v=3`.
+### Workflow emailu · varianta 01
 
 V diagramu otevřete kliknutím na krok jeho vysvětlení. Po přijetí zprávy se u vybraného ticketu označí přeskočené kroky. Kliknutím na obálku doručíte vzorový e-mail. Otevřená obálka se zatržítkem značí již přijatou zprávu. Šipka za čtvrtou obálkou nabízí další tři scénáře.
+
+#### Jak vyzkoušet práh
+
+Posuvník pod diagramem nastavuje práh pro třídění nových zpráv. Při posunu se hned změní náhled pro první dvě obálky. Backend při příjmu uloží práh, skutečné skóre a zvolenou větev. Změna prahu neovlivní dříve přijaté zprávy ani jejich opakované doručení. Regresní test použije uložený práh.
+
+| Zpráva | Nejvyšší podobnost s postupem | Volba při prahu 0,625 | Priorita |
+|---|---:|---|---|
+| Nová škoda | 0,629 | Standardní AI | Běžná |
+| Zranění ve vlákně | 0,624 | Silnější AI | Urgentní díky popisu zlomeniny |
+
+Porovnává se kosinová podobnost zaokrouhlená na tři desetinná místa. Při shodě s prahem se použije standardní model. Zkuste práh 0,620 pro dvě standardní zpracování nebo 0,630 pro dvě předání silnějšímu modelu. Výchozí hodnotu `reviewThreshold` jsme zvolili pro předvedení obou větví. Skóre nevyjadřuje pravděpodobnost správné klasifikace. Před nasazením by bylo třeba porovnat kvalitu obou modelů na nezávislé sadě a podle chyb i nákladů nastavit práh.
+
+Prioritu určuje samostatná sada pravidel. Parametr `injuryThreshold` (0,630) porovnává zprávu s příklady zranění. Samotná podobnost vyvolá pouze rychlou ruční kontrolu. U ověřeného pokračování s přímým dokladem zranění se zachová ID a zvýší priorita i při výpadku modelu.
 
 ### Prezentace na tři minuty
 
@@ -33,7 +44,7 @@ Vlastní e-mail simuluje ověřenou identitu z brány. Jana má SML-1042 a SK-10
 
 ## Co skutečně běží
 
-Ve výchozím **prezentačním režimu** se pro přesně shodné vzorové vstupy přehrají předpočítané výstupy Llamy 3 a husté podobnosti z měření. Při změně textu se bez aktivace živých modelů použijí přiznaná textová pravidla, znakové trigramy a schválené šablony. Párování, interní API, pravidla, výběr pasáže, úpravy a testy se provádějí při každém běhu. Zdroj výstupu ukazuje detail zprávy a konceptu.
+Ve výchozí ukázce se pro shodné vzorové vstupy používají uložená skóre BGE-M3 a dostupné záznamy Llamy 3. **Silnější AI je simulovaná** pomocí záznamu a pravidel. U vlastních textů bez embeddingu se pro vyhledávání použijí znakové trigramy. Jejich skóre se s prahem pro volbu AI neporovnává a zpráva jde do větve silnějšího modelu. Bez živých modelů zajišťují třídění vlastního textu pravidla a koncept vzniká ze schválené šablony. Párování, interní API, výběr modelu a postupu, úpravy i testy probíhají při každém běhu. Zdroj výstupu ukazuje detail zprávy a konceptu.
 
 ### Živý běh
 
@@ -49,17 +60,28 @@ $env:EMAILY_DENSE = "1"
 
 První načtení vyžaduje internet a několik GB pro váhy. Na CPU může vyřízení trvat minuty. `EMAILY_LIVE` zapíná strukturovanou extrakci a sestavení konceptu na backendu přes `/api/generate`. Výchozí `EMAILY_OLLAMA` je `http://127.0.0.1:11434`, `EMAILY_LLM` je `llama3`. `python record.py` znovu vytvoří soubor ukázkových výstupů pouze z fiktivních scénářů. `EMAILY_DENSE` zapíná výpočet embeddingů pro každou zprávu s vítězem platného měření. Bez výsledku nebo při úplné shodě skóre se žádný vítěz nepředpokládá. V prohlížeči nejsou klíče, model ani volání externí služby.
 
+Pro skutečné předání nainstalujte v Ollamě další model a před spuštěním serveru nastavte `$env:EMAILY_REVIEW_LLM` na jeho přesný název. Musí se lišit od `EMAILY_LLM`. Oba modely třídí podle stejného schématu. Koncept připravuje základní model. Při chybějícím či nedostupném druhém modelu v živém režimu je nutná ruční kontrola bez konceptu. Ověřená odpověď zůstane ve vlákně a pravidla zranění se vyhodnotí i v tomto případě.
+
 ## Architektura a hranice důvěry
 
 ```mermaid
 flowchart TD
   A[Simulátor doručení] --> B[Flask a kontrola Message-ID]
-  B --> C[Ověření vazby a oprávnění]
-  C --> D[Interní WSGI API]
-  C -->|neshoda nebo výpadek| X[Ruční přiřazení]
-  C -->|ověřeno| E[Extrakce podle JSON schématu]
-  E --> F[Pravidla a signál z embeddingu]
-  F --> G[Výběr postupu a koncept]
+  B --> C["Sanity check · text, hlavičky, vlákno a oprávnění"]
+  C <-->|ověření| D[Interní WSGI API]
+  C -->|neshoda nebo výpadek API| X[Ruční přiřazení]
+  C -->|ověřeno| M[Embedding zprávy]
+  M --> P{Podobnost s postupem}
+  P -->|alespoň práh| L[Standardní AI]
+  P -->|pod prahem nebo bez skóre| S[Silnější AI]
+  L --> E[Extrakce podle JSON schématu]
+  S --> E
+  E --> F{Eskalace a priorita}
+  F -->|nejasné riziko| K[Rychlá kontrola]
+  F -->|doložené zranění| U[Urgentně specialistovi]
+  F -->|běžné směrování| G[Výběr postupu a koncept]
+  U --> G
+  K --> H
   G --> H[Pracovník a ticket v SQLite]
   X --> H
   H --> I[Registr oprav a test po uzavření]

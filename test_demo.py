@@ -82,10 +82,73 @@ class Demo(unittest.TestCase):
         self.assertEqual(t["route"]["rule"],"R03")
         self.assertEqual(self.send(5)["route"]["rule"],"R03")
 
+    def test_injury_word_order(self):
+        for body in ("Spolujezdec se zranil.", "Zranila se.", "Řidič byl při nehodě zraněn."):
+            self.assertTrue(w.injury(body)[0])
+        for body in ("Nevím, zda se zranil.", "Co by se stalo, kdyby se zranil?", "Nikdo se nezranil."):
+            self.assertFalse(w.injury(body)[0])
+
+    def test_verified_reply_without_review_model(self):
+        t=self.send()
+        original=t["route"]
+        with patch.object(w,"LIVE",True),patch.object(w.llm,"REVIEW_MODEL",""):
+            reply=self.send(1,body="Doplňuji fotografie vozidla.")
+        self.assertIs(reply,t)
+        self.assertEqual(reply["route"],original)
+        self.assertFalse(reply["draft"])
+        self.assertIn("původní správce",reply["events"][-1]["reason"])
+
     def test_similarity_only(self):
         real=w.lookup
         with patch.object(w,"lookup",side_effect=lambda text:real(text)|{"signal":.99}):
             self.assertEqual(self.send()["route"]["rule"],"R03")
+
+    def test_sanity_precedes_embedding(self):
+        with patch.object(w,"lookup") as lookup, patch.object(w,"classify") as classify:
+            for t in (self.send(3),self.send(4),self.send(1,reply="bad"),
+                      self.send(body="> Jen citace"), self.send(5,subject="Dva\nřádky"),
+                      w.process(mail(6),self.tickets,outage=True)[0]):
+                self.assertFalse(t["events"][-1]["sanity"])
+                self.assertFalse(t["facts"])
+            lookup.assert_not_called()
+            classify.assert_not_called()
+
+    def test_threshold_boundary(self):
+        search=dict(order=["P01"],scores={"P01":.625},dense=True)
+        self.assertFalse(w.routing(search,.625)["review"])
+        self.assertTrue(w.routing(search,.626)["review"])
+        self.assertTrue(w.routing(search | {"dense":False},0)["review"])
+
+    def test_live_model_selection(self):
+        pred=dict(intent="damage",policy="SML-1042",claim="",injury=False)
+        with patch.object(w,"LIVE",True),patch.object(w.llm,"REVIEW_MODEL","expert"), \
+                patch.object(w.llm,"extract",return_value=pred) as call, \
+                patch.object(w.llm,"compose",return_value="Koncept"):
+            for threshold in (0,1):
+                w.process(mail(),[],threshold=threshold)
+            self.assertEqual(call.call_args_list[0].kwargs,{})
+            self.assertEqual(call.call_args_list[1].kwargs,{"model":"expert"})
+
+    def test_urgent_even_when_review_down(self):
+        t=self.send()
+        with patch.object(w,"LIVE",True),patch.object(w.llm,"REVIEW_MODEL","expert"), \
+                patch.object(w.llm,"extract",side_effect=TimeoutError):
+            update,_=w.process(mail(1),self.tickets,threshold=1)
+            self.assertIs(t,update)
+            self.assertEqual(update["route"]["rule"],"R02")
+            self.assertFalse(update["draft"])
+            blocked,_=w.process(mail(),[],threshold=1)
+            self.assertEqual(blocked["route"]["rule"],"R01")
+            self.assertFalse(blocked["facts"])
+
+    def test_review_is_independent_of_priority(self):
+        for threshold in (0,1):
+            cases=[]
+            t,_=w.process(mail(),cases,threshold=threshold)
+            w.process(mail(1),cases,threshold=threshold)
+            self.assertEqual(t["route"]["rule"],"R02")
+            uncertain,_=w.process(mail(5),cases,threshold=threshold)
+            self.assertEqual(uncertain["route"]["rule"],"R03")
 
     def test_complaint(self):
         self.assertEqual(self.send(2)["route"]["rule"],"R04")
@@ -156,8 +219,9 @@ class Web(unittest.TestCase):
     def test_views_and_envelopes(self):
         html=self.c.get("/").text
         self.assertNotIn("Prezentační režim",html)
-        self.assertEqual(html.count('data-choice="'),5)
-        self.assertEqual(html.count('class="stage s'),6)
+        self.assertNotIn('data-choice=',html)
+        self.assertEqual(html.count('class="stage s'),7)
+        self.assertLess(html.index("Sanity check"), html.index("Embedding"))
         self.assertEqual(html.count('class="letter"'),len(w.SCENARIOS))
         self.assertLess(html.index('class="flow"'),html.index('class="steps"'))
         self.assertIn('class="more" data-open="extras"',html)
@@ -165,6 +229,18 @@ class Web(unittest.TestCase):
         self.assertIn("Přeskočeno",manual)
         self.assertIn('class="manual"',manual)
         self.assertIn("Znovu doručit",manual)
+
+    def test_threshold_snapshot_and_dedup(self):
+        for value in ("nan","-0.1","1.1","0.6251"):
+            self.post("scenario",scenario=0,threshold=value)
+            self.assertFalse(self.state()["tickets"])
+        self.post("scenario",scenario=0,threshold="1")
+        self.post("scenario",scenario=0,threshold="0")
+        self.post("scenario",scenario=1,threshold="0")
+        a,b=self.state()["tickets"][0]["events"]
+        self.assertEqual(a["gate"]["threshold"],1)
+        self.assertTrue(a["gate"]["review"])
+        self.assertFalse(b["gate"]["review"])
 
     def test_ui(self):
         for page in ("desk","rules","quality","models"):

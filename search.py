@@ -34,6 +34,6 @@ def lookup(body):
         scores = [len(q & s)/max(1,len(q)*len(s))**0.5 for s in map(sparse,CORPUS+SIGNALS)]
         label = "Textová shoda"
     order = sorted(range(len(DOCS)), key=lambda i:-scores[i])
-    return dict(engine=label, signal=round(max(scores[len(DOCS):]),3),
+    return dict(engine=label, dense=label!="Textová shoda", signal=round(max(scores[len(DOCS):]),3),
                 order=[DOCS[i][0] for i in order],
                 scores={d[0]:round(scores[i],3) for i,d in enumerate(DOCS)})

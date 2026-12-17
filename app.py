@@ -6,9 +6,9 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 from flask import Flask, render_template, request, abort, redirect, url_for, session, flash
-from benchmark import report, ROOT
+from benchmark import report, ROOT, DOCS
 from workflow import (process, correct, replay, now, POLICY, RULES, REASONS,
-                      SCENARIOS, PRIORITIES, LIVE)
+                      SCENARIOS, PRIORITIES, LIVE, DEFAULT_THRESHOLD)
 
 app = Flask(__name__,static_folder="static")
 app.config.update(DATABASE=ROOT/".runtime"/"cases.sqlite",SECRET_KEY=secrets.token_bytes(32),
@@ -46,10 +46,16 @@ def index():
     tickets = sorted(state["tickets"],key=lambda t:t["updated"],reverse=True)
     selected = next((t for t in tickets if t["id"]==request.args.get("id")),tickets[0] if tickets else None)
     used = {e["mail"]["mid"] for t in tickets for e in t["events"]}
+    results=report()
+    examples=[]
+    if results and results["winner"]:
+        vectors=results["results"][results["winner"]]["demo"]
+        examples=[round(max(row[:len(DOCS)]),3) for row in vectors[:2]]
     return render_template("index.html", tickets=tickets, ticket=selected,used=used,
+            threshold=session.get("threshold",DEFAULT_THRESHOLD),examples=examples,
             changes=state["changes"],page=request.args.get("page","desk"),
             rules=POLICY,scenarios=SCENARIOS,priorities=PRIORITIES,reasons=REASONS,
-            live=LIVE,report=report(),mid="<"+secrets.token_hex(6)+"@demo.invalid>")
+            live=LIVE,report=results,mid="<"+secrets.token_hex(6)+"@demo.invalid>")
 
 
 def custom(form):
@@ -77,13 +83,19 @@ def change():
             state=load(conn)
             if op=="reset":
                 state=dict(tickets=[],changes=[])
+                session.pop("threshold",None)
                 message="Demo připraveno od začátku"
             elif op in ("new","scenario"):
                 i=int(f["scenario"]) if op=="scenario" else -1
                 if op=="scenario" and not 0<=i<len(SCENARIOS):
                     abort(400)
                 mail=SCENARIOS[i]["mail"] if i>=0 else custom(f)
-                ticket,message=process(mail,state["tickets"],inject=i==2,outage=i==6)
+                raw=f.get("threshold",str(session.get("threshold",DEFAULT_THRESHOLD)))
+                if not re.fullmatch(r"0(?:\.\d{1,3})?|1(?:\.0{1,3})?",raw):
+                    raise ValueError("Práh musí být v rozsahu 0 až 1, nejvýše na tři desetinná místa.")
+                threshold=float(raw)
+                ticket,message=process(mail,state["tickets"],inject=i==2,outage=i==6,threshold=threshold)
+                session["threshold"]=threshold
                 tid=ticket["id"]
             elif op=="test":
                 page="quality"
