@@ -1,9 +1,12 @@
 <!doctype html>
-<html lang="cs">
+<html lang="cs" data-view="1">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Workflow emailu · Pojistné události</title>
-<link rel="stylesheet" href="/static/style.css"><script defer src="/static/ui.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/views.css">
+<script src="/static/views.js"></script>
+<script defer src="/static/ui.js"></script>
 </head>
 <body>
 {% macro action(op,t=None) %}
@@ -17,18 +20,19 @@
 {% for key,title in [('desk','Tickety'),('quality','Kvalita'),('rules','Pravidla'),('models','Vyhledávání')] %}
 <a class="tab {{'active' if page==key}}" href="/?page={{key}}">{{title}}{% if key=='quality' and changes %} <b>{{changes|length}}</b>{% endif %}</a>
 {% endfor %}
-<span class="mode">{{'Živý model' if live else 'Prezentační režim'}}</span>
+{% if live %}<span class="mode">Živý model</span>{% endif %}
 <button class="subtle" data-open="reset">Začít znovu</button>
 </nav></header>
 <main>
 {% for msg in get_flashed_messages() %}<div class="notice" role="status">{{msg}}<button aria-label="Skrýt" data-dismiss>×</button></div>{% endfor %}
 {% if page=='desk' %}
-<div class="row lead"><div><small>SIMULÁTOR PŘÍJMU</small><h1>Pojistné události</h1></div>
+{% from 'envelope.html' import envelope %}
+{% include 'flow.html' %}
+<div class="row lead"><div><small>SIMULÁTOR PŘÍJMU</small><h2>Pojistné události</h2></div>
 <button class="primary" data-open="new">＋ Vlastní e-mail</button></div>
 <form class="steps" action="/action" method="post">{{action('scenario')}}
 {% for s in scenarios[:4] %}{% set done=s.mail.mid in used %}
-<button name="scenario" value="{{loop.index0}}" class="{{'done' if done}}" {{'disabled' if loop.index==2 and scenarios[0].mail.mid not in used}}>
-<span>{{'✓' if done else '0'~loop.index}}</span><div>{{s.name}}<em>{{'Znovu doručit' if done else ['SML-1042','Odpověď na první e-mail','Stížnost k opravě','Re: bez hlaviček'][loop.index0]}}</em></div><i>›</i></button>
+{{ envelope(s,loop.index0,done,loop.index==2 and scenarios[0].mail.mid not in used) }}
 {% endfor %}
 <button type="button" class="more" data-open="extras" aria-haspopup="dialog" aria-controls="extras" aria-label="Další scénáře" title="Další scénáře">
 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
@@ -85,7 +89,7 @@ References  {{m.mail.refs or '—'}}
 <label>Message-ID<input required name="mid" value="{{mid}}"></label>
 <label>In-Reply-To<input name="reply" placeholder="&lt;a@demo.invalid&gt;"></label><label>References<input name="refs" placeholder="ID oddělená mezerou"></label>
 <div class="actions"><button type="button" data-close>Zrušit</button><button class="primary">Přijmout zprávu</button></div></form></dialog>
-<dialog id="extras"><h2>Další scénáře</h2>{% for s in scenarios[4:] %}{{sample(loop.index0+4,s.name)}}{% endfor %}<button data-close>Zavřít</button></dialog>
+<dialog id="extras"><h2>Další scénáře</h2><form class="extra-mail" action="/action" method="post">{{action('scenario')}}{% for s in scenarios[4:] %}{{envelope(s,loop.index0+4,s.mail.mid in used)}}{% endfor %}</form><button data-close>Zavřít</button></dialog>
 {% elif page=='quality' %}
 <small>KONTROLA KVALITY</small><h1>Registr oprav</h1>
 <p>Test vzniká po uzavření ticketu s potvrzenou chybou třídění. Změny pravidel a trénování modelu jsou oddělené.</p>

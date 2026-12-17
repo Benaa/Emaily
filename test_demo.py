@@ -153,6 +153,19 @@ class Web(unittest.TestCase):
         t=self.state()["tickets"][0]
         return self.post(op,id=t["id"],revision=t["updated"],**args)
 
+    def test_views_and_envelopes(self):
+        html=self.c.get("/").text
+        self.assertNotIn("Prezentační režim",html)
+        self.assertEqual(html.count('data-choice="'),5)
+        self.assertEqual(html.count('class="stage s'),6)
+        self.assertEqual(html.count('class="letter"'),len(w.SCENARIOS))
+        self.assertLess(html.index('class="flow"'),html.index('class="steps"'))
+        self.assertIn('class="more" data-open="extras"',html)
+        manual=self.post("scenario",scenario=3).text
+        self.assertIn("Přeskočeno",manual)
+        self.assertIn('class="manual"',manual)
+        self.assertIn("Znovu doručit",manual)
+
     def test_ui(self):
         for page in ("desk","rules","quality","models"):
             self.assertEqual(self.c.get("/?page="+page).status_code,200)

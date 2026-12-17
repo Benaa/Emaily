@@ -16,6 +16,12 @@ python -m venv .venv
 
 Na Linuxu nebo macOS použijte `python3` a místo `.venv\Scripts\python.exe` cestu `.venv/bin/python`. Web se spouští pouze na loopbacku. GitHub obsahuje kód, výsledky a automatické testy. Statické Pages by samy nespustily Python ani SQLite.
 
+### Pět náhledů
+
+Na kartě Tickety přepínejte mezi variantami 01–05. Přepnutí zachová rozepsaný koncept. Volbu si pamatuje prohlížeč, konkrétní variantu lze otevřít také adresou např. `http://127.0.0.1:5097/?v=3`.
+
+V diagramu otevřete kliknutím na krok jeho vysvětlení. Po přijetí zprávy se u vybraného ticketu označí přeskočené kroky. Kliknutím na obálku doručíte vzorový e-mail. Otevřená obálka se zatržítkem značí již přijatou zprávu. Šipka za čtvrtou obálkou nabízí další tři scénáře.
+
 ### Prezentace na tři minuty
 
 1. **Nová škoda** založí T-1001. U Jany Horské se přes API ověří SML-1042, správu získá Eva Malá. Na kartě zkontrolujte postup P01, upravte koncept a uložte ho. Pod zprávou rozbalte hlavičky a zpracování.

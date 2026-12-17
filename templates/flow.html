@@ -1,0 +1,47 @@
+{% set stages = [
+('Příjem e-mailu','Párování vlákna','Message-ID brání duplicitám. Odpověď se připojí jen podle jednoznačných hlaviček In-Reply-To nebo References a po ověření odesílatele.'),
+('Interní API','Ověření údajů','Backend ověří oprávnění odesílatele ke smlouvě a škodě. Při neshodě nebo výpadku API předá zprávu podatelně bez interních údajů.'),
+('Třídění pomocí AI','Typ a čísla případu','Model navrhne kategorii, čísla a signál zranění ve stanoveném schématu. Backend porovná čísla s textem. Model nemá přímý přístup k interním službám.'),
+('Směrování','Fronta a priorita','Pravidla určí frontu a správce. Konkrétní důkaz zranění zvýší prioritu. Pouhá podobnost nebo nejasná formulace vede k rychlé ruční kontrole.'),
+('Koncept odpovědi','Postupy a RAG','Vyhledávání podle významu seřadí interní postupy. Model použije povolenou pasáž a ověřené údaje. Vznikne upravitelný návrh odpovědi.'),
+('Kontrola ticketu','Správce případu','Pracovník zkontroluje přiřazení a koncept. Může jej upravit, ticket přeřadit s uvedením důvodu nebo uzavřít. Demo nic neodesílá.')
+] %}
+{% set icons = [
+'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM2 6l10 7L22 6',
+'M12 2 3.5 5.5V11c0 5 4 9 8.5 11 4.5-2 8.5-6 8.5-11V5.5ZM8.5 12l2.5 2.5 5-5',
+'M10 3c1 6 2 7 8 8-6 1-7 2-8 8-1-6-2-7-8-8 6-1 7-2 8-8ZM19 2v5m-2.5-2.5h5M19 16v6m-3-3h6',
+'M3 12h4c5 0 3-7 8-7h6m-3-3 3 3-3 3M7 12c5 0 3 7 8 7h6m-3-3 3 3-3 3',
+'M20 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h7M9 15l1-4 9-9 3 3-9 9-4 1Zm8-11 3 3',
+'M14 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm2 5 3 3 5-6'
+] %}
+<div class="chooser" role="group" aria-label="Varianty vzhledu">
+<small>Náhled</small>
+{% for name in ['Cesta zprávy','Architektura','Poštovní linka','Procesní mapa','Kompaktní'] %}
+<button type="button" data-choice="{{loop.index}}" title="{{name}}" aria-label="0{{loop.index}} {{name}}">0{{loop.index}} <span>{{name}}</span></button>
+{% endfor %}
+</div>
+{% set last = ticket.events[-1] if ticket else none %}
+{% set stopped = ticket and ticket.route.rule in ['R01','R03','R08'] %}
+<section class="flow" aria-label="Diagram zpracování e-mailu">
+<div class="flow-head">
+<h1>Od e-mailu k ticketu</h1>
+{% if ticket %}<span class="status">{{ticket.id}} · {{'Uzavřeno' if ticket.closed else ticket.route.queue}}</span>
+{% else %}<span class="guide">Kliknutím na krok zobrazíte podrobnosti</span>{% endif %}
+</div>
+<div class="rail">
+{% for title,sub,info in stages %}
+{% set n = loop.index %}
+{% set skipped = ticket and ((n==5 and not (ticket.override or last).passage) or (n==3 and not last.prediction) or (n==2 and not last.trace)) %}
+<button type="button" class="stage s{{n}} {{'bypass' if skipped}} {{'reached' if ticket and not skipped}}" data-info="{{info}}" aria-expanded="false" aria-controls="explain">
+<span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons[loop.index0]}}"/></svg></span>
+<span class="label"><strong>{{title}}</strong><em>{{'Přeskočeno' if skipped else sub}}</em></span>
+<span class="seq">0{{n}}</span>
+</button>
+{% endfor %}
+</div>
+<div class="detours">
+<a href="/?page=rules" class="{{'manual' if stopped}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v10a4 4 0 0 0 4 4h11m-5-5 5 5-5 5"/></svg>Nejistota <span>→</span> Ruční kontrola</a>
+<a href="/?page=quality"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 3 8M3 4v7h7"/></svg>Potvrzená chyba <span>→</span> Test po uzavření</a>
+</div>
+<div id="explain" hidden role="status"></div>
+</section>
