@@ -44,6 +44,7 @@ main{padding-top:16px}
 .steps .more{min-height:44px}
 .extra-mail{display:grid;gap:9px}
 .extra-mail .letter{width:60px}
+.mail.m8,.mail.m9{--front:#f4b1b5;--side:#df858b;--back:#bd626d;--lid:#ffd9da;--seal:#a62d44}
 .welcome{padding:26px 30px}
 .welcome aside{padding:18px 24px}
 .welcome li{margin:8px 0}

@@ -1,11 +1,11 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "reviewThreshold": 0.625,
   "injuryThreshold": 0.63,
   "rules": [
     {
       "id": "R01",
-      "condition": "Neověřené vlákno, identita, číslo nebo nedostupná služba",
+      "condition": "Podezřelý obsah, neplatný vstup, neověřené vlákno, identita, číslo nebo nedostupná služba",
       "category": "Ruční přiřazení",
       "queue": "Podatelna",
       "priority": "Vysoká",

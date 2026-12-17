@@ -16,11 +16,13 @@ if (slider) {
   slider.addEventListener('input', refresh)
   refresh()
   const explain = document.getElementById('explain')
+  const settings = document.getElementById('embedding-settings')
   const stages = document.querySelectorAll('.stage')
   stages.forEach(stage => stage.addEventListener('click', () => {
     const open = stage.getAttribute('aria-expanded') !== 'true'
     stages.forEach(s => s.setAttribute('aria-expanded', open && s === stage))
     explain.hidden = !open
+    settings.hidden = !open || !stage.getAttribute('aria-controls').split(' ').includes(settings.id)
     explain.textContent = open ? stage.dataset.info : ''
   }))
 }

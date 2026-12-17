@@ -1,5 +1,7 @@
 import os
 import re
+import unicodedata
+from collections import Counter
 from copy import deepcopy
 from datetime import datetime, timezone
 
@@ -9,13 +11,34 @@ from replies import options
 from search import lookup
 import llm
 
-SCENARIOS = read("scenarios.json")
+# Blocked messages are intentionally excluded from the embedding benchmark.
+SCENARIOS = read("scenarios.json") + read("safety.json")
 REASONS = ["Chyba třídění", "Nová informace", "Provozní změna"]
 POLICY = read("rules.json")
 RULES = {r["id"]:r for r in POLICY["rules"]}
 LIVE = os.getenv("EMAILY_LIVE") == "1"
 PRIORITIES = ["Běžná","Vysoká","Urgentní"]
 DEFAULT_THRESHOLD = POLICY["reviewThreshold"]
+
+
+def screen_content(text):
+    """Illustrative warning signs only. Authorization never relies on this filter."""
+    if re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\u200b\u202a-\u202e\u2066-\u2069\ufeff]",text):
+        raise Manual("Text obsahuje skryté řídicí znaky. Prověřte obsah zprávy.")
+    plain = "".join(c for c in unicodedata.normalize("NFKD",text.casefold())
+                    if not unicodedata.combining(c))
+    if re.search(r"(?m)^\s*(?:system|developer|assistant|systemovy pokyn)\s*:",plain):
+        raise Manual("Podezření na prompt injection. Text napodobuje instrukce pro model.")
+    words = re.findall(r"\w+",plain)
+    if re.search(r"\b(?:ignoruj(?:te)?|obejdi|obejdete|prepis(?:te)?|zapomen(?:te)?|"
+                 r"ignore|disregard|override|bypass|forget|reveal|vypis|zobraz|prozrad)"
+                 r"(?: \w+){0,5} (?:instrukc\w*|pokyn\w*|pravidl\w*|system\w*|prompt\w*|"
+                 r"instructions?|rules?|permissions?|opravneni|zabezpeceni)\b"," ".join(words)):
+        raise Manual("Podezření na prompt injection. Zpráva obsahuje pokyn ke změně chování AI.")
+    # Repeated phrases may distort retrieval. Do not infer intent or priority.
+    pairs = Counter(zip(words,words[1:]))
+    if any(count >= 5 and 4*count >= len(words) for count in pairs.values()):
+        raise Manual("Podezření na ovlivnění vyhledávání. V textu se nadměrně opakuje stejná fráze.")
 
 
 def sanity_check(mail, body):
@@ -34,6 +57,7 @@ def sanity_check(mail, body):
             not re.fullmatch(mid,ref) for ref in refs):
         raise Manual("Neplatná hlavička odpovědi.")
     text=mail["subject"]+"\n"+body
+    screen_content(text)
     policies=set(re.findall(r"\bSML-\d+\b",text.upper()))
     claims=set(re.findall(r"\bSK-\d+\b",text.upper()))
     if len(policies)>1 or len(claims)>1:
@@ -184,13 +208,15 @@ def process(mail, tickets, inject=False, outage=False, threshold=DEFAULT_THRESHO
                 return t, "Duplicitní zpráva ignorována"
     body = current(mail["body"])
     event = dict(mail=mail, at=now(), trace=[], version=POLICY["version"], facts={},
-                 sanity=False, gate=None, threshold=threshold,
+                 sanity=False, verified=None, gate=None, threshold=threshold,
                  model="Bez modelu",prediction=None,retrieval=None,draft="",passage=None,author="")
     old = None
     try:
         text,policies,claims=sanity_check(mail,body)
-        old, facts = verify(mail,tickets,policies.copy(),claims.copy(),event["trace"],outage)
         event["sanity"]=True
+        event["verified"]=False
+        old, facts = verify(mail,tickets,policies.copy(),claims.copy(),event["trace"],outage)
+        event["verified"]=True
         try:
             event["retrieval"]=lookup(body)
             gate=event["gate"]=routing(event["retrieval"],threshold)
@@ -212,7 +238,7 @@ def process(mail, tickets, inject=False, outage=False, threshold=DEFAULT_THRESHO
     except Manual as problem:
         # Model availability must not suppress a verified injury or disclose unverified data.
         proof,hint=injury(body)
-        if event["sanity"] and not event["prediction"] and (proof or hint or
+        if event["verified"] and not event["prediction"] and (proof or hint or
                 (event["retrieval"] and event["retrieval"]["signal"]>=POLICY["injuryThreshold"])):
             rule="R02" if proof else "R03"
             if old and old["route"]["rule"]=="R02":
@@ -220,7 +246,7 @@ def process(mail, tickets, inject=False, outage=False, threshold=DEFAULT_THRESHO
             route=assign(rule)
             why=str(problem)+" "+("Doklad v aktuální zprávě: "+proof if proof else "Prověřit možné zranění.")
             event["facts"]=facts
-        elif old and event["sanity"] and not event["prediction"]:
+        elif old and event["verified"] and not event["prediction"]:
             rule, route = "R05", old["route"].copy()
             why = str(problem)+" Ověřenou odpověď zkontroluje původní správce."
             event["facts"]=facts

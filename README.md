@@ -18,11 +18,17 @@ Na Linuxu nebo macOS použijte `python3` a místo `.venv\Scripts\python.exe` ces
 
 ### Workflow emailu · varianta 01
 
-V diagramu otevřete kliknutím na krok jeho vysvětlení. Po přijetí zprávy se u vybraného ticketu označí přeskočené kroky. Kliknutím na obálku doručíte vzorový e-mail. Otevřená obálka se zatržítkem značí již přijatou zprávu. Šipka za čtvrtou obálkou nabízí další tři scénáře.
+V diagramu otevřete kliknutím na krok jeho vysvětlení. Po přijetí zprávy se u vybraného ticketu označí přeskočené kroky. Kliknutím na obálku doručíte vzorový e-mail. Otevřená obálka se zatržítkem značí již přijatou zprávu. Šipka za čtvrtou obálkou nabízí dalších pět scénářů.
+
+#### Jak vyzkoušet Sanity check
+
+Pod šipkou vyberte **08 Prompt injection** nebo **09 Manipulace vyhledávání**. První zpráva obsahuje pokyn ke změně chování modelu, druhá opakuje frázi o zdravotní újmě. U obou se zastaví automatické zpracování ještě před API, embeddingem a jazykovým modelem. Pracovník dostane samostatný ticket s původním textem a důvodem k ruční kontrole. V detailu **Hlavičky a zpracování** porovnejte výsledek s obálkou 05, kde vstup projde, ale ověření vlastnictví smlouvy selže.
+
+Kontrola pracuje s předmětem a novým textem bez rozpoznaných citací. Hledá vybrané české a anglické pokyny, skryté řídicí znaky a výrazně opakované dvojice slov. Jde o ukázková pravidla, která mohou označit i běžnou zprávu či přehlédnout útok. Kontrola nemůže udělit přístup k údajům. Příchozí zprávy slouží pouze jako dotazy do pevného seznamu postupů, do tohoto seznamu se nezapisují. Ochrana zdrojových dokumentů před podvržením a správa jejich přístupových práv by v produkci vyžadovaly samostatná opatření.
 
 #### Jak vyzkoušet práh
 
-Posuvník pod diagramem nastavuje práh pro třídění nových zpráv. Při posunu se hned změní náhled pro první dvě obálky. Backend při příjmu uloží práh, skutečné skóre a zvolenou větev. Změna prahu neovlivní dříve přijaté zprávy ani jejich opakované doručení. Regresní test použije uložený práh.
+Kliknutím na kolečko **Embedding** zobrazíte posuvník prahu pro třídění nových zpráv. Další kliknutí na stejné kolečko nebo jiný krok nastavení skryje. Při posunu se hned změní náhled pro první dvě obálky. Backend při příjmu uloží práh, skutečné skóre a zvolenou větev. Změna prahu neovlivní dříve přijaté zprávy ani jejich opakované doručení. Regresní test použije uložený práh.
 
 | Zpráva | Nejvyšší podobnost s postupem | Volba při prahu 0,625 | Priorita |
 |---|---:|---|---|
@@ -67,10 +73,11 @@ Pro skutečné předání nainstalujte v Ollamě další model a před spuštěn
 ```mermaid
 flowchart TD
   A[Simulátor doručení] --> B[Flask a kontrola Message-ID]
-  B --> C["Sanity check · text, hlavičky, vlákno a oprávnění"]
-  C <-->|ověření| D[Interní WSGI API]
-  C -->|neshoda nebo výpadek API| X[Ruční přiřazení]
-  C -->|ověřeno| M[Embedding zprávy]
+  B --> C["Sanity check · formát a podezřelý obsah"]
+  C -->|podezřelý nebo neplatný vstup| X[Ruční přiřazení]
+  C -->|vstup v pořádku| D["Ověření vlákna a oprávnění přes interní API"]
+  D -->|neshoda nebo výpadek API| X
+  D -->|ověřeno| M[Embedding zprávy]
   M --> P{Podobnost s postupem}
   P -->|alespoň práh| L[Standardní AI]
   P -->|pod prahem nebo bez skóre| S[Silnější AI]
