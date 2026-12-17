@@ -2,7 +2,7 @@
 <html lang="cs">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Emaily · Pojistné události</title>
+<title>Workflow emailu · Pojistné události</title>
 <link rel="stylesheet" href="/static/style.css"><script defer src="/static/ui.js"></script>
 </head>
 <body>
@@ -13,7 +13,7 @@
 {% macro badge(p) %}<span class="badge p{{priorities.index(p)}}">{{p}}</span>{% endmacro %}
 {% macro sample(i,label) %}<form method="post" action="/action">{{action('scenario')}}<button name="scenario" value="{{i}}" class="primary">{{label}}</button></form>{% endmacro %}
 <header><nav>
-<a class="brand" href="/"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#087965"/><path d="M6 10l10 8 10-8M6 16l10 8 10-8" stroke="white" stroke-width="2.5" stroke-linejoin="round"/></svg>Emaily</a>
+<a class="brand" href="/"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#087965"/><path d="M6 10l10 8 10-8M6 16l10 8 10-8" stroke="white" stroke-width="2.5" stroke-linejoin="round"/></svg>Workflow emailu</a>
 {% for key,title in [('desk','Tickety'),('quality','Kvalita'),('rules','Pravidla'),('models','Vyhledávání')] %}
 <a class="tab {{'active' if page==key}}" href="/?page={{key}}">{{title}}{% if key=='quality' and changes %} <b>{{changes|length}}</b>{% endif %}</a>
 {% endfor %}
@@ -24,12 +24,15 @@
 {% for msg in get_flashed_messages() %}<div class="notice" role="status">{{msg}}<button aria-label="Skrýt" data-dismiss>×</button></div>{% endfor %}
 {% if page=='desk' %}
 <div class="row lead"><div><small>SIMULÁTOR PŘÍJMU</small><h1>Pojistné události</h1></div>
-<div class="actions"><button data-open="extras">Další scénáře</button><button class="primary" data-open="new">＋ Vlastní e-mail</button></div></div>
+<button class="primary" data-open="new">＋ Vlastní e-mail</button></div>
 <form class="steps" action="/action" method="post">{{action('scenario')}}
 {% for s in scenarios[:4] %}{% set done=s.mail.mid in used %}
 <button name="scenario" value="{{loop.index0}}" class="{{'done' if done}}" {{'disabled' if loop.index==2 and scenarios[0].mail.mid not in used}}>
 <span>{{'✓' if done else '0'~loop.index}}</span><div>{{s.name}}<em>{{'Znovu doručit' if done else ['SML-1042','Odpověď na první e-mail','Stížnost k opravě','Re: bez hlaviček'][loop.index0]}}</em></div><i>›</i></button>
-{% endfor %}</form>
+{% endfor %}
+<button type="button" class="more" data-open="extras" aria-haspopup="dialog" aria-controls="extras" aria-label="Další scénáře" title="Další scénáře">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+</button></form>
 {% if not ticket %}
 <section class="welcome"><div><small>PRVNÍ ZPRÁVA · NÁHLED</small><h2>{{scenarios[0].mail.subject}}</h2><p class="muted">{{scenarios[0].mail.sender}}</p><p class="body">{{scenarios[0].mail.body}}</p>{{sample(0,'Přijmout první e-mail →')}}</div>
 <aside><h3>Co se stane po přijetí</h3><ol><li>Vznikne nový ticket.</li><li>Interní API ověří oprávnění ke smlouvě.</li><li>Pravidla vyberou frontu a správce.</li><li>Pracovník dostane koncept ke kontrole.</li></ol></aside></section>
