@@ -29,7 +29,7 @@
 {% if page=='desk' %}
 {% from 'envelope.html' import envelope %}
 {% include 'flow.html' %}
-<div class="row lead"><div><small>SIMULÁTOR PŘÍJMU</small><h2>Pojistné události</h2></div>
+<div class="row lead"><h2>E-mail:</h2>
 <button class="primary" data-open="new">＋ Vlastní e-mail</button></div>
 <form class="steps" action="/action" method="post">{{action('scenario')}}
 {% for s in scenarios[:4] %}{% set done=s.mail.mid in used %}
