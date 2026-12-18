@@ -98,6 +98,20 @@ class Demo(unittest.TestCase):
         self.assertFalse(reply["draft"])
         self.assertIn("původní správce",reply["events"][-1]["reason"])
 
+    def test_shortcut_before_classification(self):
+        ticket=self.send()
+        with patch.object(w,"classify") as classify, patch.object(w,"routing") as routing:
+            self.assertIs(ticket,self.send(1))
+            self.assertEqual(ticket["route"]["rule"],"R02")
+            self.assertEqual(self.send(5)["route"]["rule"],"R03")
+            with patch.object(w,"lookup",return_value=dict(dense=True,signal=.63)):
+                event=self.send(mid="<sim@demo.invalid>")["events"][0]
+                self.assertEqual(event["decision"],"R03")
+                self.assertIsNone(event["gate"])
+                self.assertFalse(event["draft"])
+            classify.assert_not_called()
+            routing.assert_not_called()
+
     def test_similarity_only(self):
         real=w.lookup
         with patch.object(w,"lookup",side_effect=lambda text:real(text)|{"signal":.99}):
@@ -163,7 +177,7 @@ class Demo(unittest.TestCase):
     def test_urgent_even_when_review_down(self):
         t=self.send()
         with patch.object(w,"LIVE",True),patch.object(w.llm,"REVIEW_MODEL","expert"), \
-                patch.object(w.llm,"extract",side_effect=TimeoutError):
+                patch.object(w.llm,"extract",side_effect=TimeoutError), patch.object(w.llm,"compose",side_effect=TimeoutError):
             update,_=w.process(mail(1),self.tickets,threshold=1)
             self.assertIs(t,update)
             self.assertEqual(update["route"]["rule"],"R02")
@@ -280,7 +294,8 @@ class Web(unittest.TestCase):
         a,b=self.state()["tickets"][0]["events"]
         self.assertEqual(a["gate"]["threshold"],1)
         self.assertTrue(a["gate"]["review"])
-        self.assertFalse(b["gate"]["review"])
+        self.assertIsNone(b["gate"])
+        self.assertTrue(b["shortcut"])
 
     def test_ui(self):
         for page in ("desk","rules","quality","models"):

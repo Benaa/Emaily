@@ -5,7 +5,7 @@
 {% set stages = [
 ('Příjem e-mailu','Message-ID','Nové Message-ID vstupuje do zpracování. Opakované doručení stejné zprávy se ignoruje. Konflikt obsahu se stejným ID se odmítne.'),
 ('Sanity check','Kontrola vstupu','Kontrola hledá podstrčené pokyny pro AI (prompt injection), skryté znaky a opakování frází, které může zkreslit vyhledávání. Podezřelou zprávu prověří člověk. U ostatních zpráv backend před výpočtem embeddingu zvlášť ověří vlákno a oprávnění přes API.'),
-('Embedding',report.winner if report and report.winner else 'Podobnost','Vektor zprávy se porovná s interními postupy a příklady zranění. O volbě modelu rozhoduje nejvyšší kosinová podobnost s postupem. Toto skóre nevyjadřuje pravděpodobnost správné odpovědi.'),
+('Embedding',report.winner if report and report.winner else 'Podobnost','Embedding porovná zprávu s příklady zranění a interními postupy. Při signálu zranění přeskočí volbu AI. U ostatních zpráv určuje posuvník práh pro výběr modelu.'),
 ('Volba AI','Třídění a extrakce','Při skóre pod prahem dostane zprávu silnější model, jinak standardní. Bez hustého embeddingu se volí silnější větev. Obě větve vracejí stejnou strukturu a nemohou měnit oprávnění.'),
 ('Eskalace','Riziko a priorita','Konkrétní důkaz zranění v novém textu znamená urgentní prioritu a specialistu ve službě. Nejasný signál vede k rychlé ruční kontrole. Formální stížnost vyřizuje tým stížností.'),
 ('Koncept','Postupy a RAG','Pravidla vyberou z výsledků vyhledávání povolený postup. Koncept vychází z něj a z ověřených údajů. Při nejistotě čeká na pracovníka.'),
@@ -26,20 +26,21 @@
 {% if ticket %}<span class="status">{{ticket.id}} · {{'Uzavřeno' if ticket.closed else ticket.route.queue}}</span>
 {% else %}<span class="guide">Kliknutím na krok zobrazíte podrobnosti</span>{% endif %}
 </div>
-<div class="rail">
+<div class="rail {{'direct' if ticket and last.shortcut else 'normal' if gate}}">
 {% for title,sub,info in stages %}
 {% set n = loop.index %}
 {% set skipped = ticket and ((n==6 and not (ticket.override or last).passage) or (n==3 and not last.retrieval) or (n==4 and not gate and not last.prediction) or (n==5 and last.decision=='R01')) %}
 {% set failed = ticket and ((n==2 and last.sanity is false) or (n==4 and gate and not last.prediction)) %}
 {% if ticket %}
   {% if n==2 and last.sanity %}{% set sub='Vstup v pořádku' %}{% endif %}
+  {% if n==3 and last.shortcut %}{% set sub='Signál ' ~ num(last.retrieval.signal) if last.retrieval and last.retrieval.dense else 'Signál v textu' %}{% endif %}
   {% if n==3 and gate %}{% set sub='Podobnost ' ~ num(gate.score) if gate.score is not none else 'Textová shoda' %}{% endif %}
   {% if n==4 and gate %}{% set sub='Silnější AI' if gate.review else 'Standardní AI' %}{% endif %}
   {% if n==5 %}{% set sub=ticket.route.priority ~ ' priorita' %}{% endif %}
   {% if n==7 %}{% set sub=ticket.route.person %}{% endif %}
 {% endif %}
 <button type="button" class="stage s{{n}} {{'bypass' if skipped}} {{'reached' if ticket and not skipped}} {{'blocked' if failed}} {{'urgent' if ticket and n==5 and ticket.route.priority=='Urgentní'}}" data-info="{{info}}" aria-expanded="false" aria-controls="explain{% if n==3 %} embedding-settings{% endif %}">
-<span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons[loop.index0]}}"/></svg></span>
+{% if n==4 %}<span class="shortcut" aria-hidden="true"><b>Signál zranění</b></span>{% endif %}<span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons[loop.index0]}}"/></svg></span>
 <span class="label"><strong>{{title}}</strong><em>{{'Zastaveno' if failed else 'Přeskočeno' if skipped else sub}}</em></span>
 </button>
 {% endfor %}
@@ -57,11 +58,12 @@
 <label for="threshold">Práh pro silnější AI</label>
 <input id="threshold" type="range" min="0" max="1" step="0.001" value="{{threshold}}" aria-describedby="threshold-help">
 <output for="threshold" id="value">{{num(threshold)}}</output>
-<em id="threshold-help">Nové zprávy pod prahem třídí silnější AI{% if not live %} (simulace){% endif %}.</em>
+<em id="threshold-help">Zprávy bez signálu zranění pod tímto prahem třídí silnější AI{% if not live %} (simulace){% endif %}.</em>
 </div>
 <div class="examples">
-{% for score in examples %}
+{% for score in examples[:1] %}
 <div data-score="{{score}}"><span>0{{loop.index}} · {{scenarios[loop.index0].name}}</span><code>{{num(score)}}</code> → <strong></strong></div>
+{% if risk_score is not none %}<div><span>02 · Zranění ve vlákně</span><code>{{num(risk_score)}}</code> → <strong class="direct-label">Eskalace</strong></div>{% endif %}
 {% else %}<em>Chybí platné měření embeddingů.</em>{% endfor %}
 </div>
 </div>

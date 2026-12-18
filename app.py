@@ -48,11 +48,13 @@ def index():
     used = {e["mail"]["mid"] for t in tickets for e in t["events"]}
     results=report()
     examples=[]
+    risk_score=None
     if results and results["winner"]:
         vectors=results["results"][results["winner"]]["demo"]
-        examples=[round(max(row[:len(DOCS)]),3) for row in vectors[:2]]
+        examples=[round(max(row[:len(DOCS)]),3) for row in vectors[:1]]
+        risk_score=round(max(vectors[1][len(DOCS):]),3)
     return render_template("index.html", tickets=tickets, ticket=selected,used=used,
-            threshold=session.get("threshold",DEFAULT_THRESHOLD),examples=examples,
+            threshold=session.get("threshold",DEFAULT_THRESHOLD),examples=examples,risk_score=risk_score,
             changes=state["changes"],page=request.args.get("page","desk"),
             rules=POLICY,scenarios=SCENARIOS,priorities=PRIORITIES,reasons=REASONS,
             live=LIVE,report=results,mid="<"+secrets.token_hex(6)+"@demo.invalid>")

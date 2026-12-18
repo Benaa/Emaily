@@ -114,3 +114,34 @@ main{padding-top:16px}
   .welcome{padding:18px}.welcome aside{padding:12px}
 }
 @media(prefers-reduced-motion:reduce){.mail .sheet{transition:none}}
+
+/* Direct path from the embedding to risk assessment */
+.flow .rail{margin-top:62px;--jump-gap:16px;--risk:#ab4c25}
+.rail .shortcut{position:absolute;top:-35px;left:calc(50% - 100% - var(--jump-gap));width:calc(200% + 2 * var(--jump-gap));height:36px;border:2px solid currentColor;border-bottom:0;border-radius:13px 13px 0 0;color:var(--risk);pointer-events:none}
+.shortcut b{position:absolute;left:50%;top:-2px;transform:translate(-50%,-50%);white-space:nowrap;font-size:12px;padding:4px 11px;background:#fff2e7;border-radius:18px;font-weight:650}
+.shortcut:after{content:"";position:absolute;right:-6px;bottom:-3px;border:5px solid transparent;border-top:8px solid currentColor;border-bottom:0}
+.rail.direct{--risk:#ad243d}
+.rail.direct .shortcut b{background:var(--risk);color:white}
+.rail.direct .s4.bypass{opacity:1}
+.rail.direct .s4 :is(.icon,.label){opacity:.5}
+.rail.direct :is(.s3,.s4):after{opacity:.15}
+.rail.direct .s5 .icon{background:var(--risk);color:white}
+.rail.direct .s5 em,.examples .direct-label{color:var(--risk,#ad243d)}
+.rail.normal .shortcut{color:#947b6f}
+@media(max-width:1120px){.flow .rail{--jump-gap:8px}}
+@media(max-width:900px){
+ .flow .rail{margin-top:16px;row-gap:66px;--jump-gap:14px}
+ .rail .s5{grid-area:2/3}.rail .s6{grid-area:2/2}.rail .s7{grid-area:2/1}
+ .rail .shortcut{left:calc(-50% - 14px);top:calc(100% + 3px);height:60px;width:0;border:0;border-left:2px solid currentColor;border-radius:0}
+ .rail .shortcut b{top:50%;font-size:11px;padding:3px 6px}
+ .rail .shortcut:after{right:-4px}
+ .rail .s4:not(:last-child):after{transform:none;clip-path:none;left:auto;right:50%;top:100%;height:calc(66px + 30px);width:calc(100% + 14px - 34px);background:none;border-right:2px solid var(--path);border-bottom:2px solid var(--path);border-radius:0 0 12px 0}
+ .rail .s4:before{content:"";position:absolute;left:calc(-50% - 14px + 29px);top:calc(100% + 92px);border:5px solid transparent;border-right:8px solid var(--path);border-left:none}
+ .rail.direct .s4:before{opacity:.15}
+}
+@media(max-width:760px){
+ .rail .s4:not(:last-child):after{height:84px;width:calc(100% + 14px - 25px)}
+ .rail .s4:before{left:calc(-50% + 6px);top:calc(100% + 80px)}
+ .rail .shortcut b{font-size:10px}
+ .rail.direct .s5 em{display:block;font-size:10px}
+}

@@ -33,9 +33,11 @@ Kliknutím na kolečko **Embedding** zobrazíte posuvník prahu pro třídění 
 | Zpráva | Nejvyšší podobnost s postupem | Volba při prahu 0,625 | Priorita |
 |---|---:|---|---|
 | Nová škoda | 0,629 | Standardní AI | Běžná |
-| Zranění ve vlákně | 0,624 | Silnější AI | Urgentní díky popisu zlomeniny |
+| Zranění ve vlákně | 0,624 | Přímo k eskalaci (signál zranění 0,701) | Urgentní díky popisu zlomeniny |
 
-Porovnává se kosinová podobnost zaokrouhlená na tři desetinná místa. Při shodě s prahem se použije standardní model. Zkuste práh 0,620 pro dvě standardní zpracování nebo 0,630 pro dvě předání silnějšímu modelu. Výchozí hodnotu `reviewThreshold` jsme zvolili pro předvedení obou větví. Skóre nevyjadřuje pravděpodobnost správné klasifikace. Před nasazením by bylo třeba porovnat kvalitu obou modelů na nezávislé sadě a podle chyb i nákladů nastavit práh.
+Porovnává se kosinová podobnost zaokrouhlená na tři desetinná místa. Při shodě s prahem se použije standardní model. Zkuste nastavit 0,630. První zpráva přejde k silnějšímu modelu. U druhé zprávy se přímá eskalace nezmění. Porovnání s postupy a s příklady zranění používají dvě různá skóre. Skóre nevyjadřuje pravděpodobnost správné klasifikace. Před nasazením by bylo třeba porovnat kvalitu obou modelů na nezávislé sadě a podle chyb i nákladů nastavit práh.
+
+Zprávy s dokladem zranění, nejasnou zmínkou nebo vysokou podobností s příklady zranění jdou z embeddingu přímo k eskalaci. Přeskočí výběr modelu i klasifikaci. Při potvrzeném zranění může model následně připravit koncept. Obálka 06 (skóre 0,657) ukazuje rychlou kontrolu bez konceptu.
 
 Prioritu určuje samostatná sada pravidel. Parametr `injuryThreshold` (0,630) porovnává zprávu s příklady zranění. Samotná podobnost vyvolá pouze rychlou ruční kontrolu. U ověřeného pokračování s přímým dokladem zranění se zachová ID a zvýší priorita i při výpadku modelu.
 
@@ -78,7 +80,9 @@ flowchart TD
   C -->|vstup v pořádku| D["Ověření vlákna a oprávnění přes interní API"]
   D -->|neshoda nebo výpadek API| X
   D -->|ověřeno| M[Embedding zprávy]
-  M --> P{Podobnost s postupem}
+  M --> R{Signál zranění}
+  R -->|ano| F
+  R -->|ne| P{Podobnost s postupem}
   P -->|alespoň práh| L[Standardní AI]
   P -->|pod prahem nebo bez skóre| S[Silnější AI]
   L --> E[Extrakce podle JSON schématu]

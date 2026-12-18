@@ -137,16 +137,27 @@ def injury(body):
     return "", uncertain
 
 
+def injury_shortcut(body, retrieval):
+    proof, hint = injury(body)
+    if proof:
+        return "Doklad v aktuální zprávě: "+proof
+    if retrieval and retrieval["dense"] and retrieval["signal"]>=POLICY["injuryThreshold"]:
+        return "Signál zranění z embeddingu. Ověřit ručně."
+    if hint:
+        return "Možná újma bez jednoznačného dokladu. Prověřit ručně."
+    return None
+
+
 def decide(event, old, inject):
     text = event["mail"]["subject"]+"\n"+current(event["mail"]["body"])
     pred = event["prediction"]
-    proof, hint = injury(current(event["mail"]["body"]))
-    score = event["retrieval"]["signal"]
-    if proof:
-        return "R02", "Doklad v aktuální zprávě: "+proof
+    if event["shortcut"] and injury(current(event["mail"]["body"]))[0]:
+        return "R02", event["shortcut"]
     if old and old["route"]["rule"]=="R02":
         return "R05", "Ověřené pokračování urgentního případu."
-    if hint or score>=POLICY["injuryThreshold"] or (pred["injury"] and re.search("lékař|bolest|bolí|újm|záchran",text,re.I)):
+    if event["shortcut"]:
+        return "R03", event["shortcut"]
+    if pred["injury"] and re.search("lékař|bolest|bolí|újm|záchran",text,re.I):
         return "R03","Možná újma bez jednoznačného dokladu. Prověřit ručně."
     if inject:
         return "R06","Simulovaná chyba třídění pro ukázku registru oprav."
@@ -208,7 +219,7 @@ def process(mail, tickets, inject=False, outage=False, threshold=DEFAULT_THRESHO
                 return t, "Duplicitní zpráva ignorována"
     body = current(mail["body"])
     event = dict(mail=mail, at=now(), trace=[], version=POLICY["version"], facts={},
-                 sanity=False, verified=None, gate=None, threshold=threshold,
+                 sanity=False, verified=None, shortcut=None, gate=None, threshold=threshold,
                  model="Bez modelu",prediction=None,retrieval=None,draft="",passage=None,author="")
     old = None
     try:
@@ -219,14 +230,18 @@ def process(mail, tickets, inject=False, outage=False, threshold=DEFAULT_THRESHO
         event["verified"]=True
         try:
             event["retrieval"]=lookup(body)
-            gate=event["gate"]=routing(event["retrieval"],threshold)
-            pred, model = classify(text,policies,claims,gate["review"])
-            event.update(prediction=pred,model=model)
+            event["shortcut"]=injury_shortcut(body,event["retrieval"])
+            if event["shortcut"]:
+                event["model"]="Přímá eskalace bez třídění"
+            else:
+                gate=event["gate"]=routing(event["retrieval"],threshold)
+                pred, model = classify(text,policies,claims,gate["review"])
+                event.update(prediction=pred,model=model)
         except Manual:
             raise
         except Exception as exc:
             raise Manual("Model není dostupný nebo vrátil neplatný výstup.") from exc
-        if pred["policy"]!=next(iter(policies),"") or pred["claim"]!=next(iter(claims),""):
+        if not event["shortcut"] and (pred["policy"]!=next(iter(policies),"") or pred["claim"]!=next(iter(claims),"")):
             raise Manual("Neshoda čísel v extrakci a ve zprávě.")
         event["facts"]=facts
         rule, why = decide(event,old,inject)
@@ -238,8 +253,8 @@ def process(mail, tickets, inject=False, outage=False, threshold=DEFAULT_THRESHO
     except Manual as problem:
         # Model availability must not suppress a verified injury or disclose unverified data.
         proof,hint=injury(body)
-        if event["verified"] and not event["prediction"] and (proof or hint or
-                (event["retrieval"] and event["retrieval"]["signal"]>=POLICY["injuryThreshold"])):
+        if event["verified"] and not event["prediction"] and injury_shortcut(body,event["retrieval"]):
+            event["shortcut"]=injury_shortcut(body,event["retrieval"])
             rule="R02" if proof else "R03"
             if old and old["route"]["rule"]=="R02":
                 rule="R02"
