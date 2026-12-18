@@ -26,6 +26,32 @@ class Demo(unittest.TestCase):
     def send(self,i=0,**changes):
         return w.process(mail(i,**changes),self.tickets)[0]
 
+    def test_ticket_before_embedding(self):
+        lookup=w.lookup
+        seen=[]
+        def observe(body):
+            seen.append(self.tickets[0]["events"][-1]["ticket_id"])
+            return lookup(body)
+        with patch.object(w,"lookup",side_effect=observe):
+            self.send()
+            self.send(1)
+            self.send(1)
+        self.assertEqual(seen,["T-1001","T-1001"])
+        self.assertEqual(len(self.tickets),1)
+
+    def test_direct_assignment(self):
+        with patch.object(w,"classify") as model:
+            ticket,_=w.process(mail(),[],auto_threshold=.629)
+            model.assert_not_called()
+        self.assertEqual(ticket["events"][0]["gate"]["auto"],"R06")
+        self.assertEqual(ticket["route"]["rule"],"R06")
+        self.assertTrue(ticket["draft"])
+        for best,second in [("P01",.89),("P05",.1)]:
+            search=dict(order=[best,"P02"],scores={best:.90,"P02":second},dense=True)
+            gate=w.routing(search,.625)
+            w.auto_route(gate,search,"Poškozený nárazník",.85)
+            self.assertIsNone(gate["auto"])
+
     def test_initial(self):
         t=self.send()
         self.assertEqual(t["facts"]["policy"],"SML-1042")
@@ -265,7 +291,8 @@ class Web(unittest.TestCase):
         html=self.c.get("/").text
         self.assertNotIn("Prezentační režim",html)
         self.assertNotIn('data-choice=',html)
-        self.assertEqual(html.count('class="stage s'),8)
+        self.assertEqual(html.count('class="stage s'),9)
+        self.assertLess(html.index('class="stage intake'),html.index('class="stage s3'))
         self.assertIn('class="stage s4 standard ',html)
         self.assertIn('class="stage s4 review ',html)
         self.assertLess(html.index("Sanity check"), html.index("Embedding"))
@@ -285,6 +312,12 @@ class Web(unittest.TestCase):
             self.assertIn(reason,html)
             self.assertIn("Vlákno a oprávnění · přeskočeno",html)
             self.assertIn("Interní údaje zůstávají skryté.",html)
+
+    def test_auto_branch(self):
+        html=self.post("scenario",scenario=0,auto_threshold="0.629").text
+        self.assertIn('data-route="auto"',html)
+        self.assertIn('class="stage s4 auto chosen"',html)
+        self.assertIn("T-1001",html)
 
     def test_diagram_branches(self):
         normal=self.post("scenario",scenario=0,threshold="0").text

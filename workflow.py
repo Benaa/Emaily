@@ -208,7 +208,33 @@ def draft(event, route):
         event.update(draft="\n\n".join(v[0] for v in choices.values()),author="Schválená šablona")
 
 
-def process(mail, tickets, inject=False, outage=False, threshold=DEFAULT_THRESHOLD):
+def register(mail,tickets,old,event):
+    ticket=old or dict(id=f"T-{1001+len(tickets)}",owner=mail["sender"],events=[],closed=False)
+    if not old:
+        tickets.append(ticket)
+    event.update(ticket_id=ticket["id"], intake="Připojeno" if old else "Založeno")
+    ticket["events"].append(event)
+    return ticket
+
+
+def auto_route(gate, search, text, limit):
+    gate.update(auto=None, autoThreshold=limit, gap=None)
+    if gate["review"] or len(search["order"])<2:
+        return
+    gate["gap"]=round(gate["score"]-search["scores"][search["order"][1]],3)
+    rule=POLICY["autoRoutes"].get(gate["top"])
+    if (gate["score"]>=limit and gate["gap"]>=POLICY["minGap"] and
+            rule=="R06" and RULES[rule]["doc"]==gate["top"] and
+            re.search("nárazník|poškod|nehod|hlásím škodu",text,re.I) and not
+            re.search("stíž|stěž|přezk|nesouhlas|náprav|prošetř|stav|průběh|bolest|bolí|újm|záchran|lékař",text,re.I)):
+        gate["auto"]=rule
+
+
+def process(mail, tickets, inject=False, outage=False, threshold=DEFAULT_THRESHOLD, auto_threshold=None):
+    if auto_threshold is None:
+        auto_threshold=POLICY["autoThreshold"]
+    if not 0<=auto_threshold<=1:
+        raise ValueError("Neplatný práh přímého přiřazení.")
     if not 0<=threshold<=1:
         raise ValueError("Práh musí být v rozsahu 0 až 1.")
     for t in tickets:
@@ -221,13 +247,14 @@ def process(mail, tickets, inject=False, outage=False, threshold=DEFAULT_THRESHO
     event = dict(mail=mail, at=now(), trace=[], version=POLICY["version"], facts={},
                  sanity=False, verified=None, shortcut=None, gate=None, threshold=threshold,
                  model="Bez modelu",prediction=None,retrieval=None,draft="",passage=None,author="")
-    old = None
+    old = ticket = None
     try:
         text,policies,claims=sanity_check(mail,body)
         event["sanity"]=True
         event["verified"]=False
         old, facts = verify(mail,tickets,policies.copy(),claims.copy(),event["trace"],outage)
         event["verified"]=True
+        ticket=register(mail,tickets,old,event)
         try:
             event["retrieval"]=lookup(body)
             event["shortcut"]=injury_shortcut(body,event["retrieval"])
@@ -235,16 +262,25 @@ def process(mail, tickets, inject=False, outage=False, threshold=DEFAULT_THRESHO
                 event["model"]="Přímá eskalace bez třídění"
             else:
                 gate=event["gate"]=routing(event["retrieval"],threshold)
-                pred, model = classify(text,policies,claims,gate["review"])
-                event.update(prediction=pred,model=model)
+                if not old and not inject:
+                    auto_route(gate,event["retrieval"],text,auto_threshold)
+                if gate.get("auto"):
+                    event["model"]="Přímé přiřazení podle "+gate["top"]
+                else:
+                    pred, model = classify(text,policies,claims,gate["review"])
+                    event.update(prediction=pred,model=model)
         except Manual:
             raise
         except Exception as exc:
             raise Manual("Model není dostupný nebo vrátil neplatný výstup.") from exc
-        if not event["shortcut"] and (pred["policy"]!=next(iter(policies),"") or pred["claim"]!=next(iter(claims),"")):
+        if event["prediction"] and (pred["policy"]!=next(iter(policies),"") or pred["claim"]!=next(iter(claims),"")):
             raise Manual("Neshoda čísel v extrakci a ve zprávě.")
         event["facts"]=facts
-        rule, why = decide(event,old,inject)
+        if event["gate"] and event["gate"].get("auto"):
+            rule=event["gate"]["auto"]
+            why="Ověřená škoda na vozidle. Povolený postup "+event["gate"]["top"]+" · odstup "+str(event["gate"]["gap"])
+        else:
+            rule, why = decide(event,old,inject)
         route = old["route"].copy() if rule=="R05" else assign(rule)
         try:
             draft(event,route)
@@ -261,17 +297,15 @@ def process(mail, tickets, inject=False, outage=False, threshold=DEFAULT_THRESHO
             route=assign(rule)
             why=str(problem)+" "+("Doklad v aktuální zprávě: "+proof if proof else "Prověřit možné zranění.")
             event["facts"]=facts
-        elif old and event["verified"] and not event["prediction"]:
+        elif old and event["verified"]:
             rule, route = "R05", old["route"].copy()
             why = str(problem)+" Ověřenou odpověď zkontroluje původní správce."
             event["facts"]=facts
         else:
             old, rule, why, route = None, "R01", str(problem), assign("R01")
     event.update(reason=why, decision=rule, route=route, previous=old["route"] if old else None)
-    ticket = old or dict(id=f"T-{1001+len(tickets)}",owner=mail["sender"],events=[],closed=False)
-    if not old:
-        tickets.append(ticket)
-    ticket["events"].append(event)
+    if ticket is None:
+        ticket=register(mail,tickets,None,event)
     ticket.pop("override",None)
     ticket.update(facts=event["facts"],route=route,draft=event["draft"],updated=now())
     return ticket, ("Zpráva připojena" if old else "Ticket založen")
@@ -305,7 +339,8 @@ def replay(item):
         prev = baseline["events"][-1]
         baseline.update(route=latest["previous"] or prev["route"],facts=prev["facts"])
         prior.append(baseline)
-    t,_ = process(latest["mail"],prior,threshold=latest.get("threshold",DEFAULT_THRESHOLD))
+    t,_ = process(latest["mail"],prior,threshold=latest.get("threshold",DEFAULT_THRESHOLD),
+                  auto_threshold=(latest.get("gate") or {}).get("autoThreshold"))
     item["runs"].append(dict(at=now(),actual=t["route"],version=POLICY["version"],
         model=t["events"][-1]["model"],passed=all(t["route"][k]==item["after"][k]
         for k in ("category","queue","priority"))))

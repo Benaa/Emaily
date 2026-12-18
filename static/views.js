@@ -1,19 +1,23 @@
 const slider = document.getElementById('threshold')
 if (slider) {
   const format = new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: 3 })
+  const upper=document.getElementById('auto-threshold')
   const refresh = () => {
     const threshold = slider.valueAsNumber
+    document.getElementById('auto-value').value=format.format(upper.valueAsNumber)
+    document.querySelectorAll('input[name=auto_threshold]').forEach(field=>field.value=upper.value)
     document.getElementById('value').value = format.format(threshold)
     document.querySelectorAll('input[name=threshold]').forEach(field => {
       field.value = slider.value
     })
     document.querySelectorAll('[data-score]').forEach(example => {
       const review = Number(example.dataset.score) < threshold
-      example.querySelector('strong').textContent = review ? 'Silnější AI' : 'Standardní AI'
+      example.querySelector('strong').textContent = review ? 'Silnější AI' : Number(example.dataset.score)>=upper.valueAsNumber ? 'Pravidlo P01' : 'Standardní AI'
       example.classList.toggle('review', review)
     })
   }
-  slider.addEventListener('input', refresh)
+  upper.addEventListener('input',()=>{if(slider.valueAsNumber>upper.valueAsNumber)slider.value=upper.value;refresh()})
+  slider.addEventListener('input',()=>{if(slider.valueAsNumber>upper.valueAsNumber)upper.value=slider.value;refresh()})
   refresh()
   const explain = document.getElementById('explain')
   const settings = document.getElementById('embedding-settings')
@@ -36,7 +40,7 @@ function drawRoutes(){
     const rect=rail.querySelector(selector+' .icon').getBoundingClientRect()
     return {x:rect.left-box.left+rect.width/2,y:rect.top-box.top+rect.height/2,r:rect.width/2+4}
   }
-  const [a,b,c,u,l,e,f,g]=['.s1','.s2','.s3','.standard.stage','.review.stage','.s5','.s6','.s7'].map(point)
+  const [a,b,t,c,p,u,l,e,f,g]=['.s1','.s2','.intake','.s3','.auto.stage','.standard.stage','.review.stage','.s5','.s6','.s7'].map(point)
   const small=c.y>b.y+40
   const paths=[]
   function arrow(d,x,y,angle,kind='edge'){
@@ -53,9 +57,10 @@ function drawRoutes(){
     const offset=Math.min(12,(q.y-q.r-bottom-7)/3)
     arrow('M'+p.x+' '+bottom+' q0 '+offset+' '+(-offset)+' '+offset+' H'+(q.x+offset)+' q'+(-offset)+' 0 '+(-offset)+' '+offset+' V'+(q.y-q.r-6),q.x,q.y-q.r,90)
   }
-  link(a,b)
-  if(small){down(b,c,'.s2');down(e,f,'.s5')}
-  else{link(b,c);link(e,f)}
+  link(a,b);link(b,t)
+  if(small){down(t,c,'.intake');down(e,f,'.s5')}
+  else{link(t,c);link(e,f)}
+  link(c,p,'auto');link(p,e,'auto')
   link(c,u,'standard');link(c,l,'review')
   link(u,e,'standard');link(l,e,'review')
   link(f,g)

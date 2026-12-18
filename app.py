@@ -54,6 +54,7 @@ def index():
         examples=[round(max(row[:len(DOCS)]),3) for row in vectors[:1]]
         risk_score=round(max(vectors[1][len(DOCS):]),3)
     return render_template("index.html", tickets=tickets, ticket=selected,used=used,
+            auto_threshold=session.get("auto_threshold",POLICY["autoThreshold"]),
             threshold=session.get("threshold",DEFAULT_THRESHOLD),examples=examples,risk_score=risk_score,
             changes=state["changes"],page=request.args.get("page","desk"),
             rules=POLICY,scenarios=SCENARIOS,priorities=PRIORITIES,reasons=REASONS,
@@ -86,6 +87,7 @@ def change():
             if op=="reset":
                 state=dict(tickets=[],changes=[])
                 session.pop("threshold",None)
+                session.pop("auto_threshold",None)
                 message="Demo připraveno od začátku"
             elif op in ("new","scenario"):
                 i=int(f["scenario"]) if op=="scenario" else -1
@@ -95,8 +97,12 @@ def change():
                 raw=f.get("threshold",str(session.get("threshold",DEFAULT_THRESHOLD)))
                 if not re.fullmatch(r"0(?:\.\d{1,3})?|1(?:\.0{1,3})?",raw):
                     raise ValueError("Práh musí být v rozsahu 0 až 1, nejvýše na tři desetinná místa.")
+                upper=f.get("auto_threshold",str(session.get("auto_threshold",POLICY["autoThreshold"])))
+                if not re.fullmatch(r"0(?:\.\d{1,3})?|1(?:\.0{1,3})?",upper):
+                    raise ValueError("Neplatný práh přímého přiřazení.")
                 threshold=float(raw)
-                ticket,message=process(mail,state["tickets"],inject=i==2,outage=i==6,threshold=threshold)
+                ticket,message=process(mail,state["tickets"],inject=i==2,outage=i==6,threshold=threshold,auto_threshold=float(upper))
+                session["auto_threshold"]=float(upper)
                 session["threshold"]=threshold
                 tid=ticket["id"]
             elif op=="test":

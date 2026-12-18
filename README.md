@@ -26,7 +26,15 @@ Pod šipkou vyberte **08 Prompt injection** nebo **09 Manipulace vyhledávání*
 
 Kontrola pracuje s předmětem a novým textem bez rozpoznaných citací. Hledá vybrané české a anglické pokyny, skryté řídicí znaky a výrazně opakované dvojice slov. Jde o ukázková pravidla, která mohou označit i běžnou zprávu či přehlédnout útok. Kontrola nemůže udělit přístup k údajům. Příchozí zprávy slouží pouze jako dotazy do pevného seznamu postupů, do tohoto seznamu se nezapisují. Ochrana zdrojových dokumentů před podvržením a správa jejich přístupových práv by v produkci vyžadovaly samostatná opatření.
 
-#### Jak vyzkoušet práh
+#### Kdy vzniká ticket
+
+Po kontrole duplicity, obsahu, vlákna a oprávnění dostane nový požadavek ID ještě před embeddingem. Ověřená odpověď se připojí ke stávajícímu ticketu. Při nejasné vazbě vzniká oddělený ticket k ručnímu přiřazení. Demo zapisuje celý výsledek do SQLite při dokončení transakce. Poslední krok diagramu představuje kontrolu pracovníkem.
+
+#### Jak vyzkoušet prahy
+
+Kolečka mezi embeddingem a eskalací nabízejí přímé přiřazení, standardní AI a silnější AI. Pro první obálku ponechte dolní práh 0,625 a snižte horní z 0,850 na **0,629** před doručením. P01 má skóre 0,629 a P11 má 0,588. Rozdíl 0,041 překročí minimum 0,035. Přiřazení R06 proběhne bez klasifikačního LLM. Koncept je samostatný krok.
+
+Přímou cestu povoluje pouze mapa `autoRoutes` ve verzovaných pravidlech pro první ověřenou škodu s odpovídajícím popisem a bez konfliktních signálů. Text postupu nemůže povolit přiřazení. Při nejasném výsledku se použije třídění AI. Zranění má vlastní přednostní větev. Prahy a odstup jsou ilustrační.
 
 Kliknutím na kolečko **Embedding** zobrazíte posuvník prahu pro třídění nových zpráv. Další kliknutí na stejné kolečko nebo jiný krok nastavení skryje. Při posunu se hned změní náhled pro první dvě obálky. Backend při příjmu uloží práh, skutečné skóre a zvolenou větev. Změna prahu neovlivní dříve přijaté zprávy ani jejich opakované doručení. Regresní test použije uložený práh.
 
@@ -76,14 +84,17 @@ Pro skutečné předání nainstalujte v Ollamě další model a před spuštěn
 flowchart TD
   A[Simulátor doručení] --> B[Flask a kontrola Message-ID]
   B --> C["Sanity check · formát a podezřelý obsah"]
-  C -->|podezřelý nebo neplatný vstup| X[Ruční přiřazení]
+  C -->|podezřelý nebo neplatný vstup| X[Oddělený ticket k ručnímu přiřazení]
   C -->|vstup v pořádku| D["Ověření vlákna a oprávnění přes interní API"]
   D -->|neshoda nebo výpadek API| X
-  D -->|ověřeno| M[Embedding zprávy]
+  D -->|ověřeno| T[Založit nebo doplnit ticket]
+  T --> M[Embedding zprávy]
   M --> R{Signál zranění}
   R -->|ano| F
   R -->|ne| P{Podobnost s postupem}
-  P -->|alespoň práh| L[Standardní AI]
+  P -->|povolený postup a dostatečný odstup nad horním prahem| V[Přímé přiřazení]
+  V --> F
+  P -->|ostatní od dolního prahu| L[Standardní AI]
   P -->|pod prahem nebo bez skóre| S[Silnější AI]
   L --> E[Extrakce podle JSON schématu]
   S --> E

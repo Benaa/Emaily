@@ -5,11 +5,11 @@
 {% set stages = [
 ('Příjem e-mailu','Message-ID','Nové Message-ID vstupuje do zpracování. Opakované doručení stejné zprávy se ignoruje. Konflikt obsahu se stejným ID se odmítne.'),
 ('Sanity check','Kontrola vstupu','Kontrola hledá podstrčené pokyny pro AI (prompt injection), skryté znaky a opakování frází, které může zkreslit vyhledávání. Podezřelou zprávu prověří člověk. U ostatních zpráv backend před výpočtem embeddingu zvlášť ověří vlákno a oprávnění přes API.'),
-('Embedding',report.winner if report and report.winner else 'Podobnost','Embedding porovná zprávu s příklady zranění a interními postupy. Při signálu zranění přeskočí volbu AI. U ostatních zpráv určuje posuvník práh pro výběr modelu.'),
+('Embedding',report.winner if report and report.winner else 'Podobnost','Embedding porovná zprávu s příklady zranění a interními postupy. Při signálu zranění přeskočí volbu AI. Horní práh umožní přímé přiřazení podle schváleného postupu. Dolní práh rozlišuje oba modely.'),
 ('Volba AI','Třídění a extrakce','Při skóre pod prahem dostane zprávu silnější model, jinak standardní. Bez hustého embeddingu se volí silnější větev. Obě větve vracejí stejnou strukturu a nemohou měnit oprávnění.'),
 ('Eskalace','Riziko a priorita','Konkrétní důkaz zranění v novém textu znamená urgentní prioritu a specialistu ve službě. Nejasný signál vede k rychlé ruční kontrole. Formální stížnost vyřizuje tým stížností.'),
 ('Koncept','Postupy a RAG','Pravidla vyberou z výsledků vyhledávání povolený postup. Koncept vychází z něj a z ověřených údajů. Při nejistotě čeká na pracovníka.'),
-('Ticket','Kontrola správcem','Pracovník zkontroluje přiřazení a koncept. Může jej upravit, ticket přeřadit s uvedením důvodu nebo uzavřít. Demo nic neodesílá.')
+('Kontrola','Správce ticketu','Pracovník zkontroluje přiřazení a koncept. Může jej upravit, ticket přeřadit s uvedením důvodu nebo uzavřít. Demo nic neodesílá.')
 ] %}
 {% set icons = [
 'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM2 6l10 7L22 6',
@@ -26,15 +26,17 @@
 {% if ticket %}<span class="status">{{ticket.id}} · {{'Uzavřeno' if ticket.closed else ticket.route.queue}}</span>
 {% else %}<span class="guide">Kliknutím na krok zobrazíte podrobnosti</span>{% endif %}
 </div>
-<div class="rail {{'direct' if ticket and last.shortcut else 'normal' if gate}}"{% if ticket %} data-route="{{'direct' if last.shortcut else ('review' if gate.review else 'standard') if gate else 'blocked'}}"{% endif %}>
+<div class="rail {{'direct' if ticket and last.shortcut else 'normal' if gate}}"{% if ticket %} data-route="{{'direct' if last.shortcut else ('auto' if gate.auto else 'review' if gate.review else 'standard') if gate else 'blocked'}}"{% endif %}>
 <svg class="links" aria-hidden="true"></svg><span class="shortcut">Signál zranění</span>
 {% for title,sub,info in stages %}
 {% set n = loop.index %}
+{% if n==3 %}<button type="button" class="stage intake" aria-controls="explain" aria-expanded="false" data-info="Nový požadavek dostane ID před embeddingem. Ověřená odpověď se připojí ke stávajícímu ticketu. Nejasná vazba jde samostatně k ruční kontrole. Opakované doručení se ignoruje."><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4ZM15 5v3m0 3v2m0 3v3"/></svg></span><span class="label"><strong>Ticket</strong><em>{{ticket.id if ticket else 'Nový / stávající'}}</em></span></button>{% endif %}
 {% if n==4 %}
-<div class="fork" role="group" aria-label="Volba AI">
-<button type="button" class="stage s4 standard {% if ticket %}{{'chosen' if gate and not gate.review else 'bypass'}}{% endif %}" aria-expanded="false" aria-controls="explain" data-info="Při podobnosti rovné nebo vyšší než nastavený práh zprávu zařadí standardní AI. Při signálu zranění se oba modely přeskočí.">
+<div class="fork" role="group" aria-label="Způsob přiřazení">
+<button type="button" class="stage s4 auto {% if ticket %}{{'chosen' if gate and gate.auto else 'bypass'}}{% endif %}" aria-controls="explain" aria-expanded="false" data-info="Přímé přiřazení bez třídění jazykovým modelem je povoleno pro novou ověřenou škodu P01. Vyžaduje horní práh, odstup alespoň 0,035 od druhého postupu a odpovídající popis škody. Eskalace má přednost."><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5ZM14 3v5h5M8 14l3 3 5-6"/></svg></span><span class="label"><strong>Přímo z RAG</strong><em>Dle pravidla</em></span></button>
+<button type="button" class="stage s4 standard {% if ticket %}{{'chosen' if gate and not gate.auto and not gate.review else 'bypass'}}{% endif %}" aria-expanded="false" aria-controls="explain" data-info="Standardní AI třídí zprávy od dolního prahu, pokud nejsou splněny podmínky přímého přiřazení. Při signálu zranění se oba modely přeskočí.">
 <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3c1 6 2 7 8 8-6 1-7 2-8 8-1-6-2-7-8-8 6-1 7-2 8-8Z"/></svg></span>
-<span class="label"><strong>Standardní AI</strong><em>Od prahu výše</em></span>
+<span class="label"><strong>Standardní AI</strong><em>Běžné třídění</em></span>
 </button>
 <button type="button" class="stage s4 review {% if ticket %}{{'chosen' if gate and gate.review else 'bypass'}}{% endif %}" aria-expanded="false" aria-controls="explain" data-info="Pod prahem nebo bez dostupného embeddingu proběhne třídění silnější AI. V ukázce je tato větev simulovaná. Při signálu zranění se oba modely přeskočí.">
 <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3c1 6 2 7 8 8-6 1-7 2-8 8-1-6-2-7-8-8 6-1 7-2 8-8ZM19 2v5m-2.5-2.5h5M19 16v6m-3-3h6"/></svg></span>
@@ -64,10 +66,12 @@
 {% endif %}
 <div id="embedding-settings" hidden>
 {% if gate %}
-<div class="outcome"><strong>{{last.retrieval.engine}}</strong> · {{gate.top}} · {% if gate.score is none %}Bez embeddingu{% else %}{{num(gate.score)}} {{'<' if gate.review else '≥'}} {{num(gate.threshold)}}{% endif %} → {{last.model}} <span>·</span> Signál zranění {{num(last.retrieval.signal)}}</div>
+<div class="outcome"><strong>{{last.retrieval.engine}}</strong> · {{gate.top}} · {% if gate.score is none %}Bez embeddingu{% else %}{{num(gate.score)}} {{'<' if gate.review else '≥'}} {{num(gate.autoThreshold if gate.auto else gate.threshold)}}{% if gate.gap is number %} · odstup {{num(gate.gap)}}{% endif %}{% endif %} → {{last.model}} <span>·</span> Signál zranění {{num(last.retrieval.signal)}}</div>
 {% endif %}
 <div class="threshold">
 <div class="adjust">
+<label for="auto-threshold">Přímo z RAG od</label><input id="auto-threshold" type="range" min="0" max="1" step="0.001" value="{{auto_threshold}}"><output id="auto-value" for="auto-threshold">0,850</output>
+<em>Obálka 01 má skóre 0,629 a odstup 0,041. Pro přímé přiřazení zkus horní práh 0,629.</em>
 <label for="threshold">Práh pro silnější AI</label>
 <input id="threshold" type="range" min="0" max="1" step="0.001" value="{{threshold}}" aria-describedby="threshold-help">
 <output for="threshold" id="value">{{num(threshold)}}</output>

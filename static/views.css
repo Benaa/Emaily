@@ -7,7 +7,7 @@ main{padding-top:16px}
 .flow h1{font-size:23px;letter-spacing:-.7px}
 .guide,.status{font-size:13px;color:var(--hint)}
 .status{font-weight:600;color:var(--tone)}
-.rail{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:16px;margin:16px -10px 18px}
+.rail{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:16px;margin:16px -10px 18px}
 .stage{display:flex;align-items:center;position:relative;gap:10px;background:transparent;border:0;padding:5px 0;flex-direction:column;line-height:1.35;min-width:0}
 .stage .label{min-width:0}
 .stage strong{display:block;font-weight:650;font-size:15px}
@@ -108,7 +108,7 @@ main{padding-top:16px}
 
 .flow .rail{position:relative;align-items:center;margin:14px -10px 6px;padding-top:34px;gap:8px;--risk:#ac4c28}
 .rail .stage{height:96px;gap:6px;justify-content:flex-start}
-.rail .fork{display:grid;grid-template-rows:repeat(2,88px);gap:10px;min-width:0}
+.rail .fork{display:grid;grid-template-rows:repeat(3,88px);gap:10px;min-width:0}
 .rail .fork .stage{height:88px;gap:4px}
 .fork .icon{width:44px;height:44px}
 .fork .review .icon{color:#6941a0;background:#f2ecfc;border-color:#cdb7e7}
@@ -119,30 +119,35 @@ main{padding-top:16px}
 .rail .bypass{opacity:.51}
 .rail .links{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .links .edge{color:var(--path)}
+.links .auto{color:#71a7d6}
+.fork .auto .icon{color:#205995;background:#e8f3ff;border-color:#accdeb}
+.fork .auto:is(.chosen,:hover,[aria-expanded=true]) .icon{background:#205995;color:white}
+.rail[data-route=auto] .links .auto{color:#205995;opacity:1}
+.fork .auto.chosen strong{color:#205995}
 .links .standard{color:#549d90}
 .links .review{color:#aa8fcb}
 .links .direct{color:#d79072}
-.rail[data-route] .links :is(.standard,.review,.direct){opacity:.28}
+.rail[data-route] .links :is(.auto,.standard,.review,.direct){opacity:.28}
 .rail[data-route=standard] .links .standard{color:var(--tone);opacity:1}
 .rail[data-route=review] .links .review{color:#6941a0;opacity:1}
 .rail.direct .links .direct{color:#b01c38;opacity:1}
-.rail .shortcut{position:absolute;left:50%;top:0;transform:translateX(-50%);white-space:nowrap;font-size:12px;padding:3px 11px;background:#fff2e7;border-radius:20px;font-weight:650;color:var(--risk);pointer-events:none}
+.rail .shortcut{position:absolute;left:56.25%;top:0;transform:translateX(-50%);white-space:nowrap;font-size:12px;padding:3px 11px;background:#fff2e7;border-radius:20px;font-weight:650;color:var(--risk);pointer-events:none}
 .rail.direct .shortcut{background:#b01c38;color:white}
 .examples .direct-label{color:var(--risk,#ad243d)}
-@media(max-width:1000px){
+@media(max-width:1160px){
  .rail .stage strong{font-size:13px}
  .rail .stage em{font-size:11px}
 }
 @media(max-width:900px){
- .flow .rail{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"receive . check" "embed fork risk" "draft . ticket";padding-top:0;gap:36px 4px;margin:12px 0}
- .rail .s1{grid-area:receive}.rail .s2{grid-area:check}.rail .s3{grid-area:embed}.rail .fork{grid-area:fork}.rail .s5{grid-area:risk}.rail .s6{grid-area:draft}.rail .s7{grid-area:ticket}
- .rail .shortcut{grid-area:fork;top:-19px;font-size:11px}
+ .flow .rail{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"receive check intake" "embed fork risk" "draft . ticket";padding-top:0;gap:36px 4px;margin:12px 0}
+ .rail .intake{grid-area:intake}.rail .s1{grid-area:receive}.rail .s2{grid-area:check}.rail .s3{grid-area:embed}.rail .fork{grid-area:fork}.rail .s5{grid-area:risk}.rail .s6{grid-area:draft}.rail .s7{grid-area:ticket}
+ .rail .shortcut{grid-area:fork;left:50%;top:-19px;font-size:11px}
  .rail .stage{height:86px}
 }
 @media(max-width:760px){
  .rail .stage{height:62px}
- .rail .stage strong{font-size:12px}
- .rail .fork{grid-template-rows:repeat(2,68px);gap:8px}
+ .rail .stage strong{font-size:12px}.rail .intake em{display:block;font-size:10px}
+ .rail .fork{grid-template-rows:repeat(3,68px);gap:8px}
  .rail .fork .stage{height:68px}
  .rail .icon{width:32px;height:32px}
  .rail .shortcut{top:-18px;font-size:10px}
