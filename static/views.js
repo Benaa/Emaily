@@ -64,11 +64,11 @@ function drawRoutes(){
   link(c,u,'standard');link(c,l,'review')
   link(u,e,'standard');link(l,e,'review')
   link(f,g)
-  const label=rail.querySelector('.shortcut').getBoundingClientRect()
-  const top=label.top-box.top+label.height/2
+  const risk=point('.direct.stage')
   const dx=small?c.r*.72:0, dy=small?c.r*.72:c.r
   const x=c.x+dx,z=e.x-dx
-  arrow('M'+x+' '+(c.y-dy)+' V'+(top+12)+' q0 -12 12 -12 H'+(z-12)+' q12 0 12 12 V'+(e.y-dy-6),z,e.y-dy,90,'direct')
+  arrow('M'+x+' '+(c.y-dy)+' V'+(risk.y+12)+' q0 -12 12 -12 H'+(risk.x-risk.r-6),risk.x-risk.r,risk.y,0,'direct')
+  arrow('M'+(risk.x+risk.r)+' '+risk.y+' H'+(z-12)+' q12 0 12 12 V'+(e.y-dy-6),z,e.y-dy,90,'direct')
   rail.querySelector('.links').innerHTML=paths.join('')
 }
 if(rail){

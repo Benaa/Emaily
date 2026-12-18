@@ -106,9 +106,9 @@ main{padding-top:16px}
 }
 @media(prefers-reduced-motion:reduce){.mail .sheet{transition:none}}
 
-.flow .rail{position:relative;align-items:center;margin:14px -10px 6px;padding-top:34px;gap:8px;--risk:#ac4c28}
+.flow .rail{position:relative;align-items:center;margin:14px -10px 6px;padding-top:0;gap:8px;--risk:#ac4c28}
 .rail .stage{height:96px;gap:6px;justify-content:flex-start}
-.rail .fork{display:grid;grid-template-rows:repeat(3,88px);gap:10px;min-width:0}
+.rail .fork{display:grid;grid-template-rows:repeat(4,88px);gap:10px;min-width:0}
 .rail .fork .stage{height:88px;gap:4px}
 .fork .icon{width:44px;height:44px}
 .fork .review .icon{color:#6941a0;background:#f2ecfc;border-color:#cdb7e7}
@@ -127,12 +127,13 @@ main{padding-top:16px}
 .links .standard{color:#549d90}
 .links .review{color:#aa8fcb}
 .links .direct{color:#d79072}
+.fork .direct .icon{background:#fff1ed;color:#b01c38;border-color:#efb1ac}
+.fork .direct:is(.chosen,:hover,[aria-expanded=true]) .icon{background:#b01c38;color:white;border-color:#b01c38}
+.fork .direct strong{color:#ab2037}
 .rail[data-route] .links :is(.auto,.standard,.review,.direct){opacity:.28}
 .rail[data-route=standard] .links .standard{color:var(--tone);opacity:1}
 .rail[data-route=review] .links .review{color:#6941a0;opacity:1}
 .rail.direct .links .direct{color:#b01c38;opacity:1}
-.rail .shortcut{position:absolute;left:56.25%;top:0;transform:translateX(-50%);white-space:nowrap;font-size:12px;padding:3px 11px;background:#fff2e7;border-radius:20px;font-weight:650;color:var(--risk);pointer-events:none}
-.rail.direct .shortcut{background:#b01c38;color:white}
 .examples .direct-label{color:var(--risk,#ad243d)}
 @media(max-width:1160px){
  .rail .stage strong{font-size:13px}
@@ -141,14 +142,12 @@ main{padding-top:16px}
 @media(max-width:900px){
  .flow .rail{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"receive check intake" "embed fork risk" "draft . ticket";padding-top:0;gap:36px 4px;margin:12px 0}
  .rail .intake{grid-area:intake}.rail .s1{grid-area:receive}.rail .s2{grid-area:check}.rail .s3{grid-area:embed}.rail .fork{grid-area:fork}.rail .s5{grid-area:risk}.rail .s6{grid-area:draft}.rail .s7{grid-area:ticket}
- .rail .shortcut{grid-area:fork;left:50%;top:-19px;font-size:11px}
  .rail .stage{height:86px}
 }
 @media(max-width:760px){
  .rail .stage{height:62px}
  .rail .stage strong{font-size:12px}.rail .intake em{display:block;font-size:10px}
- .rail .fork{grid-template-rows:repeat(3,68px);gap:8px}
+ .rail .fork{grid-template-rows:repeat(4,68px);gap:8px}
  .rail .fork .stage{height:68px}
  .rail .icon{width:32px;height:32px}
- .rail .shortcut{top:-18px;font-size:10px}
 }

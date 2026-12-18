@@ -291,7 +291,7 @@ class Web(unittest.TestCase):
         html=self.c.get("/").text
         self.assertNotIn("Prezentační režim",html)
         self.assertNotIn('data-choice=',html)
-        self.assertEqual(html.count('class="stage s'),9)
+        self.assertEqual(html.count('class="stage s'),10)
         self.assertLess(html.index('class="stage intake'),html.index('class="stage s3'))
         self.assertIn('class="stage s4 standard ',html)
         self.assertIn('class="stage s4 review ',html)
@@ -325,6 +325,8 @@ class Web(unittest.TestCase):
         self.assertIn('class="stage s4 standard chosen"',normal)
         urgent=self.post("scenario",scenario=1).text
         self.assertIn('data-route="direct"',urgent)
+        self.assertIn('class="stage s4 direct chosen"',urgent)
+        self.assertNotIn('class="shortcut"',urgent)
         self.assertIn('class="stage s4 review bypass"',urgent)
         other=self.post("scenario",scenario=2,threshold="1").text
         self.assertIn('data-route="review"',other)
