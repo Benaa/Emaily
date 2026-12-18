@@ -26,3 +26,49 @@ if (slider) {
     explain.textContent = open ? stage.dataset.info : ''
   }))
 }
+
+
+const rail = document.querySelector('.rail')
+function drawRoutes(){
+  const box=rail.getBoundingClientRect()
+  if(!box.width)return
+  const point=selector=>{
+    const rect=rail.querySelector(selector+' .icon').getBoundingClientRect()
+    return {x:rect.left-box.left+rect.width/2,y:rect.top-box.top+rect.height/2,r:rect.width/2+4}
+  }
+  const [a,b,c,u,l,e,f,g]=['.s1','.s2','.s3','.standard.stage','.review.stage','.s5','.s6','.s7'].map(point)
+  const small=c.y>b.y+40
+  const paths=[]
+  function arrow(d,x,y,angle,kind='edge'){
+    const active=rail.dataset.route===kind
+    paths.push('<g class="'+kind+'"><path d="'+d+'" stroke="currentColor" stroke-width="'+(active?2.8:1.7)+'" fill="none" stroke-linecap="round"/><path transform="translate('+x+' '+y+') rotate('+angle+')" d="M0 0L-8 -4.5V4.5Z" fill="currentColor"/></g>')
+  }
+  function link(p,q,kind){
+    const dir=p.x<q.x?1:-1
+    const x=p.x+p.r*dir, z=q.x-q.r*dir, mid=(x+z)/2
+    arrow('M'+x+' '+p.y+' C'+mid+' '+p.y+' '+mid+' '+q.y+' '+(z-6*dir)+' '+q.y,z,q.y,dir>0?0:180,kind)
+  }
+  function down(p,q,sel){
+    const bottom=rail.querySelector(sel+' .label').getBoundingClientRect().bottom-box.top+4
+    const offset=Math.min(12,(q.y-q.r-bottom-7)/3)
+    arrow('M'+p.x+' '+bottom+' q0 '+offset+' '+(-offset)+' '+offset+' H'+(q.x+offset)+' q'+(-offset)+' 0 '+(-offset)+' '+offset+' V'+(q.y-q.r-6),q.x,q.y-q.r,90)
+  }
+  link(a,b)
+  if(small){down(b,c,'.s2');down(e,f,'.s5')}
+  else{link(b,c);link(e,f)}
+  link(c,u,'standard');link(c,l,'review')
+  link(u,e,'standard');link(l,e,'review')
+  link(f,g)
+  const label=rail.querySelector('.shortcut').getBoundingClientRect()
+  const top=label.top-box.top+label.height/2
+  const dx=small?c.r*.72:0, dy=small?c.r*.72:c.r
+  const x=c.x+dx,z=e.x-dx
+  arrow('M'+x+' '+(c.y-dy)+' V'+(top+12)+' q0 -12 12 -12 H'+(z-12)+' q12 0 12 12 V'+(e.y-dy-6),z,e.y-dy,90,'direct')
+  rail.querySelector('.links').innerHTML=paths.join('')
+}
+if(rail){
+  new ResizeObserver(drawRoutes).observe(rail)
+  window.addEventListener('resize',drawRoutes)
+  document.fonts.ready.then(drawRoutes)
+  drawRoutes()
+}

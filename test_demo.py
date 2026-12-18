@@ -265,7 +265,9 @@ class Web(unittest.TestCase):
         html=self.c.get("/").text
         self.assertNotIn("Prezentační režim",html)
         self.assertNotIn('data-choice=',html)
-        self.assertEqual(html.count('class="stage s'),7)
+        self.assertEqual(html.count('class="stage s'),8)
+        self.assertIn('class="stage s4 standard ',html)
+        self.assertIn('class="stage s4 review ',html)
         self.assertLess(html.index("Sanity check"), html.index("Embedding"))
         self.assertIn('id="embedding-settings" hidden',html)
         self.assertEqual(html.count('aria-controls="explain embedding-settings"'),1)
@@ -283,6 +285,17 @@ class Web(unittest.TestCase):
             self.assertIn(reason,html)
             self.assertIn("Vlákno a oprávnění · přeskočeno",html)
             self.assertIn("Interní údaje zůstávají skryté.",html)
+
+    def test_diagram_branches(self):
+        normal=self.post("scenario",scenario=0,threshold="0").text
+        self.assertIn('data-route="standard"',normal)
+        self.assertIn('class="stage s4 standard chosen"',normal)
+        urgent=self.post("scenario",scenario=1).text
+        self.assertIn('data-route="direct"',urgent)
+        self.assertIn('class="stage s4 review bypass"',urgent)
+        other=self.post("scenario",scenario=2,threshold="1").text
+        self.assertIn('data-route="review"',other)
+        self.assertIn('class="stage s4 review chosen"',other)
 
     def test_threshold_snapshot_and_dedup(self):
         for value in ("nan","-0.1","1.1","0.6251"):

@@ -26,23 +26,36 @@
 {% if ticket %}<span class="status">{{ticket.id}} · {{'Uzavřeno' if ticket.closed else ticket.route.queue}}</span>
 {% else %}<span class="guide">Kliknutím na krok zobrazíte podrobnosti</span>{% endif %}
 </div>
-<div class="rail {{'direct' if ticket and last.shortcut else 'normal' if gate}}">
+<div class="rail {{'direct' if ticket and last.shortcut else 'normal' if gate}}"{% if ticket %} data-route="{{'direct' if last.shortcut else ('review' if gate.review else 'standard') if gate else 'blocked'}}"{% endif %}>
+<svg class="links" aria-hidden="true"></svg><span class="shortcut">Signál zranění</span>
 {% for title,sub,info in stages %}
 {% set n = loop.index %}
-{% set skipped = ticket and ((n==6 and not (ticket.override or last).passage) or (n==3 and not last.retrieval) or (n==4 and not gate and not last.prediction) or (n==5 and last.decision=='R01')) %}
-{% set failed = ticket and ((n==2 and last.sanity is false) or (n==4 and gate and not last.prediction)) %}
+{% if n==4 %}
+<div class="fork" role="group" aria-label="Volba AI">
+<button type="button" class="stage s4 standard {% if ticket %}{{'chosen' if gate and not gate.review else 'bypass'}}{% endif %}" aria-expanded="false" aria-controls="explain" data-info="Při podobnosti rovné nebo vyšší než nastavený práh zprávu zařadí standardní AI. Při signálu zranění se oba modely přeskočí.">
+<span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3c1 6 2 7 8 8-6 1-7 2-8 8-1-6-2-7-8-8 6-1 7-2 8-8Z"/></svg></span>
+<span class="label"><strong>Standardní AI</strong><em>Od prahu výše</em></span>
+</button>
+<button type="button" class="stage s4 review {% if ticket %}{{'chosen' if gate and gate.review else 'bypass'}}{% endif %}" aria-expanded="false" aria-controls="explain" data-info="Pod prahem nebo bez dostupného embeddingu proběhne třídění silnější AI. V ukázce je tato větev simulovaná. Při signálu zranění se oba modely přeskočí.">
+<span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3c1 6 2 7 8 8-6 1-7 2-8 8-1-6-2-7-8-8 6-1 7-2 8-8ZM19 2v5m-2.5-2.5h5M19 16v6m-3-3h6"/></svg></span>
+<span class="label"><strong>Silnější AI</strong><em>Pod prahem</em></span>
+</button>
+</div>
+{% else %}
+{% set skipped = ticket and ((n==6 and not (ticket.override or last).passage) or (n==3 and not last.retrieval) or (n==5 and last.decision=='R01')) %}
+{% set failed = ticket and ((n==2 and last.sanity is false)) %}
 {% if ticket %}
   {% if n==2 and last.sanity %}{% set sub='Vstup v pořádku' %}{% endif %}
   {% if n==3 and last.shortcut %}{% set sub='Signál ' ~ num(last.retrieval.signal) if last.retrieval and last.retrieval.dense else 'Signál v textu' %}{% endif %}
   {% if n==3 and gate %}{% set sub='Podobnost ' ~ num(gate.score) if gate.score is not none else 'Textová shoda' %}{% endif %}
-  {% if n==4 and gate %}{% set sub='Silnější AI' if gate.review else 'Standardní AI' %}{% endif %}
   {% if n==5 %}{% set sub=ticket.route.priority ~ ' priorita' %}{% endif %}
   {% if n==7 %}{% set sub=ticket.route.person %}{% endif %}
 {% endif %}
 <button type="button" class="stage s{{n}} {{'bypass' if skipped}} {{'reached' if ticket and not skipped}} {{'blocked' if failed}} {{'urgent' if ticket and n==5 and ticket.route.priority=='Urgentní'}}" data-info="{{info}}" aria-expanded="false" aria-controls="explain{% if n==3 %} embedding-settings{% endif %}">
-{% if n==4 %}<span class="shortcut" aria-hidden="true"><b>Signál zranění</b></span>{% endif %}<span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons[loop.index0]}}"/></svg></span>
+<span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons[loop.index0]}}"/></svg></span>
 <span class="label"><strong>{{title}}</strong><em>{{'Zastaveno' if failed else 'Přeskočeno' if skipped else sub}}</em></span>
 </button>
+{% endif %}
 {% endfor %}
 </div>
 <div id="explain" hidden role="status"></div>
