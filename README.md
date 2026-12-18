@@ -1,4 +1,4 @@
-# Emaily | Od e-mailu k ticketu v pojišťovně
+# Emaily | Od e-mailu k odpovědi v pojišťovně
 
 České demo pro pracovníka pojišťovny. Po přijetí fiktivní zprávy ověří oprávnění a vlákno, přiřadí správce a připraví upravitelný koncept. **Nemá připojenou schránku ani funkci odesílání.** Vkládejte výhradně smyšlené údaje.
 
