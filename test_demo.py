@@ -52,6 +52,27 @@ class Demo(unittest.TestCase):
             w.auto_route(gate,search,"Poškozený nárazník",.85)
             self.assertIsNone(gate["auto"])
 
+    def test_two_retrievals(self):
+        with patch.object(w,"reply_lookup",wraps=w.reply_lookup) as lookup:
+            t=self.send()
+            self.assertEqual(lookup.call_count,1)
+            self.assertNotIn("SML-1042",lookup.call_args.args[0])
+            self.send(1)
+            event=t["events"][-1]
+            self.assertEqual(event["criteria"][0]["id"],"R02")
+            self.assertEqual(event["passage"]["id"],"P02")
+            self.assertEqual(event["passage"]["product"],"Havarijní pojištění")
+            self.assertEqual(lookup.call_args.args[-1],{"P02"})
+            self.send(5)
+            self.send(4)
+            self.assertEqual(lookup.call_count,2)
+
+    def test_product_filter(self):
+        with patch.dict(w.POLICY,products={}):
+            t=self.send()
+            self.assertFalse(t["draft"])
+            self.assertIsNone(t["events"][0]["passage"])
+
     def test_initial(self):
         t=self.send()
         self.assertEqual(t["facts"]["policy"],"SML-1042")
@@ -197,8 +218,12 @@ class Demo(unittest.TestCase):
                 patch.object(w.llm,"compose",return_value="Koncept"):
             for threshold in (0,1):
                 w.process(mail(),[],threshold=threshold)
-            self.assertEqual(call.call_args_list[0].kwargs,{})
-            self.assertEqual(call.call_args_list[1].kwargs,{"model":"expert"})
+            self.assertNotIn("model",call.call_args_list[0].kwargs)
+            self.assertEqual(call.call_args_list[1].kwargs["model"],"expert")
+            for invocation in call.call_args_list:
+                criteria=invocation.kwargs["criteria"]
+                self.assertIn("R06",[r["id"] for r in criteria])
+                self.assertTrue(all(set(r)=={"condition","id","category"} for r in criteria))
 
     def test_urgent_even_when_review_down(self):
         t=self.send()
@@ -293,6 +318,9 @@ class Web(unittest.TestCase):
         self.assertNotIn('data-choice=',html)
         self.assertEqual(html.count('class="stage s'),10)
         self.assertLess(html.index('class="stage intake'),html.index('class="stage s3'))
+        for source in ("rules","docs","api"):
+            self.assertIn(f'data-source="{source}"',html)
+        self.assertIn('Podle pravidel',html)
         self.assertIn('class="stage s4 standard ',html)
         self.assertIn('class="stage s4 review ',html)
         self.assertLess(html.index("Sanity check"), html.index("Embedding"))

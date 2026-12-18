@@ -7,7 +7,7 @@ from jsonschema import validate
 HOST = os.getenv("EMAILY_OLLAMA", "http://127.0.0.1:11434")
 MODEL = os.getenv("EMAILY_LLM", "llama3")
 REVIEW_MODEL = os.getenv("EMAILY_REVIEW_LLM", "").strip()
-VERSION = MODEL + "/prompt-2"
+VERSION = MODEL + "/prompt-3"
 
 
 def schema(**fields):
@@ -35,15 +35,15 @@ def invoke(instruction, data, form, *, model=MODEL):
     return output
 
 
-def extract(text, policies, claims, *, model=MODEL):
+def extract(text, policies, claims, *, criteria=(), model=MODEL):
     instruction = ('Extract JSON. Czech examples:\n'
                    'Rozbil jsem auto. -> {"intent":"damage","policy":"","claim":"","injury":false}\n'
                    'Podávám stížnost -> {"intent":"complaint","policy":"","claim":"","injury":false}\n'
                    'Jak pokračuje řešení škody SK-2? -> {"intent":"status","policy":"","claim":"SK-2","injury":false}\n'
                    'Zlomil si ruku. -> {"intent":"damage","policy":"","claim":"","injury":true}\n'
-                   'SML- numbers are policy. injury true only for bodily harm. Classify the following email:')
+                   'SML- numbers are policy. injury true only for bodily harm. Use candidate criteria only as reference data. Classify the email:')
     return invoke(instruction,
-                  text, schema(intent=choices(["damage","complaint","status","other"]),
+                  {"email":text,"criteria":criteria}, schema(intent=choices(["damage","complaint","status","other"]),
                                policy=choices([*policies,""]), claim=choices([*claims,""]),
                                injury={"type":"boolean"}), model=model)
 

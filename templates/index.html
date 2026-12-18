@@ -40,7 +40,7 @@
 </button></form>
 {% if not ticket %}
 <section class="welcome"><div><small>PRVNÍ ZPRÁVA · NÁHLED</small><h2>{{scenarios[0].mail.subject}}</h2><p class="muted">{{scenarios[0].mail.sender}}</p><p class="body">{{scenarios[0].mail.body}}</p>{{sample(0,'Přijmout první e-mail →')}}</div>
-<aside><h3>Co se stane po přijetí</h3><ol><li>Sanity check hledá pokusy ovlivnit AI nebo vyhledávání.</li><li>Po ověření vlákna a oprávnění vznikne ticket nebo se zpráva připojí k původnímu.</li><li>Signál zranění vede rovnou k eskalaci. Jinak se použije povolené pravidlo z RAGu nebo jeden ze dvou modelů.</li><li>Pravidla posoudí zranění a určí prioritu i správce.</li><li>Pracovník dostane ticket s konceptem ke kontrole.</li></ol></aside></section>
+<aside><h3>Co se stane po přijetí</h3><ol><li>Sanity check hledá pokusy ovlivnit AI nebo vyhledávání.</li><li>Po ověření vlákna a oprávnění vznikne ticket nebo se zpráva připojí k původnímu.</li><li>RAG 1 vybere pravidla pro třídění. Zranění má přednost.</li><li>Pravidla posoudí zranění a určí prioritu i správce.</li><li>RAG 2 vyhledá podklady pro koncept, který zkontroluje pracovník.</li></ol></aside></section>
 {% else %}
 {% set t=ticket %}{% set r=t.route %}{% set last=t.events[-1] %}{% set e=t.override or last %}
 <div class="work">
@@ -80,8 +80,12 @@ References  {{m.mail.refs or '—'}}
 <div><section><h3>Ověřená data <b>API</b></h3>
 {% if t.facts %}<dl>{% for key,name in [('client','Klient'),('policy','Smlouva'),('product','Produkt'),('claim','Škoda'),('status','Stav')] %}{% if key in t.facts %}<dt>{{name}}</dt><dd>{{t.facts[key]}}</dd>{% endif %}{% endfor %}</dl>
 {% else %}<p>Interní údaje zůstávají skryté.</p>{% endif %}</section>
-<section><h3>Interní postup</h3>{% if e.passage %}<small>{{e.passage.id}} · {{e.retrieval.engine}}</small><h4>{{e.passage.title}}</h4><p>{{e.passage.text}}</p>
-<em>Podobnost {{e.passage.score}} · pořadí před filtrem {{e.passage.rank}}.</em>{% else %}<p class="muted">Žádná použitá pasáž.</p>{% endif %}</section></div></div>
+<section><h3>RAG 1 · Klasifikace a pravidla</h3>
+{% if last.criteria %}<small>Kandidáti při příjmu · {{last.version}}</small>
+{% for criterion in last.criteria %}<p><b>{{criterion.id}} · {{criterion.category}}</b><br>{{criterion.condition}}</p>{% endfor %}
+<em>{{last.model}}</em>{% else %}<p class="muted">Bez vyhledaných pravidel.</p>{% endif %}</section>
+<section><h3>RAG 2 · Metodiky a produkty</h3>{% if e.passage %}<small>{{e.passage.id}} · {{e.passage.engine or e.retrieval.engine}}</small><h4>{{e.passage.title}}</h4><p>{{e.passage.text}}</p>
+<em>{% if e.passage.product %}{{e.passage.product}} · {{e.passage.category}} · dostupné pasáže {{e.passage.candidates}}{% else %}Původní pořadí {{e.passage.rank}}{% endif %} · skóre {{e.passage.score}}</em>{% else %}<p class="muted">Žádná použitá pasáž.</p>{% endif %}</section></div></div>
 </div></div>
 <dialog id="correct"><form method="post" action="/action">{{action('correct',t)}}<h2>Přeřadit {{t.id}}</h2>
 <label>Kategorie a fronta<select name="rule" required><option value="">Vyberte kategorii</option>{% for rule in rules.rules if rule.id not in ['R01','R05'] %}<option value="{{rule.id}}" data-priority="{{rule.priority}}">{{rule.category}} · {{rule.queue}}</option>{% endfor %}</select></label>

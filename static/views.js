@@ -21,10 +21,11 @@ if (slider) {
   refresh()
   const explain = document.getElementById('explain')
   const settings = document.getElementById('embedding-settings')
-  const stages = document.querySelectorAll('.stage')
+  const stages = document.querySelectorAll('.stage, .source')
   stages.forEach(stage => stage.addEventListener('click', () => {
     const open = stage.getAttribute('aria-expanded') !== 'true'
     stages.forEach(s => s.setAttribute('aria-expanded', open && s === stage))
+    document.querySelector('.rail').dataset.focus=open ? stage.dataset.source || '' : ''
     explain.hidden = !open
     settings.hidden = !open || !stage.getAttribute('aria-controls').split(' ').includes(settings.id)
     explain.textContent = open ? stage.dataset.info : ''
@@ -69,6 +70,31 @@ function drawRoutes(){
   const x=c.x+dx,z=e.x-dx
   arrow('M'+x+' '+(c.y-dy)+' V'+(risk.y+12)+' q0 -12 12 -12 H'+(risk.x-risk.r-6),risk.x-risk.r,risk.y,0,'direct')
   arrow('M'+(risk.x+risk.r)+' '+risk.y+' H'+(z-12)+' q12 0 12 12 V'+(e.y-dy-6),z,e.y-dy,90,'direct')
+  if(!small){
+    const rect=sel=>rail.querySelector(sel).getBoundingClientRect()
+    // Separate dashed inputs to both classifiers via the embedding stage.
+    for(const node of [u,l]){
+      const x=c.x+c.r, z=node.x-node.r, mid=(x+z)/2
+      const offset=node===u?6:9
+      arrow('M'+x+' '+(c.y+offset)+' C'+mid+' '+(c.y+offset)+' '+mid+' '+(node.y+offset)+' '+(z-6)+' '+(node.y+offset),z,node.y+offset,0,'feed feed-rules')
+    }
+    const source=rect('.src-rules')
+    const left=source.left-box.left+source.width/2
+    const base=source.bottom-box.top
+    const end=c.x-c.r*.72
+    const y=c.y-c.r*.72
+    arrow('M'+left+' '+base+' C'+left+' '+(base+28)+' '+end+' '+(base+16)+' '+end+' '+(y-6),end,y,90,'feed feed-rules')
+    arrow('M'+f.x+' '+(rect('.src-docs').bottom-box.top)+' V'+(f.y-f.r-6),f.x,f.y-f.r,90,'feed feed-docs')
+    const api=rect('.src-api')
+    const connect=(node,sel)=>{
+      const bottom=rect(sel+' .label').bottom-box.top+6
+      const start=api.right-box.left
+      const bus=api.top-box.top+api.height/2
+      const d=node===t?'M'+t.x+' '+(api.top-box.top):'M'+start+' '+bus+' H'+(node.x-12)+' q12 0 12 -12'
+      arrow(d+' V'+(bottom+6),node.x,bottom,-90,'feed feed-api')
+    }
+    connect(t,'.intake');connect(e,'.s5');connect(f,'.s6')
+  }
   rail.querySelector('.links').innerHTML=paths.join('')
 }
 if(rail){

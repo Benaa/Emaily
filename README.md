@@ -89,6 +89,13 @@ flowchart TD
   D -->|neshoda nebo výpadek API| X
   D -->|ověřeno| T[Založit nebo doplnit ticket]
   T --> M[Embedding zprávy]
+  KB1[(RAG 1 · Klasifikace a pravidla)] --> M
+  KB1 --> L
+  KB1 --> S
+  API[(Interní API)] --> D
+  API --> F
+  API --> G
+  KB2[(RAG 2 · Metodiky a produkty)] --> G
   M --> R{Signál zranění}
   R -->|ano| F
   R -->|ne| P{Podobnost s postupem}
@@ -98,7 +105,7 @@ flowchart TD
   P -->|pod prahem nebo bez skóre| S[Silnější AI]
   L --> E[Extrakce podle JSON schématu]
   S --> E
-  E --> F{Eskalace a priorita}
+  E --> F{Přiřazení a priorita}
   F -->|nejasné riziko| K[Rychlá kontrola]
   F -->|doložené zranění| U[Urgentně specialistovi]
   F -->|běžné směrování| G[Výběr postupu a koncept]
@@ -113,7 +120,9 @@ flowchart TD
 - **Interní API.** [internal.py](internal.py) poskytuje oddělenou Flask aplikaci. Backend volá přes WSGI testovacího klienta pouze GET na `/api/clients/me`, `/api/policies/SML-1042`, `/api/claims/SK-208` nebo `/api/tickets/by-message?mid=…`. Samotné číslo nedává právo k datům. Ověření vlastníka a shody čísel je povinné před použitím údajů. Tyto cesty nejsou vystavené v aplikaci pracovníka.
 - **Model.** Výstup má povinné položky intent, policy, claim a injury. Čísla jsou omezena na nalezené kandidáty a porovnána s textem. Při neshodě nebo selhání extrakce se zastaví automatické zpracování. Při výpadku generování zůstane koncept prázdný. Model nemá přístup k nástrojům, nevytváří URL ani SQL. Pro odpověď dostává jen potřebná ověřená pole, vybranou pasáž a povolené formulace. Výběr vět vynucuje schéma, čímž se omezuje riziko nepodložených slibů. E-mail a pasáž jsou vstupní data, nikdy oprávnění.
 - **Směrování.** [Verzovaná tabulka](data/rules.json) určuje kategorii, frontu, prioritu, roli a postup při nejistotě. Podmínky vyhodnocuje [workflow.py](workflow.py). R01 chrání přístup, R02 vyžaduje přímý doklad v aktuální zprávě. Podobnost s příklady zranění od 0,63 nebo neurčitá zmínka vede nejvýše k rychlé kontrole R03. Práh je ilustrační. Při běžné odpovědi zůstává správce, již urgentní případ se automaticky nesnižuje. Při změně pravidel zvyšte verzi a restartujte backend.
-- **Vyhledávání.** Řadí se všech 12 pasáží podle kosinové podobnosti. Z nich se použije nejvýše umístěná kompatibilní s pravidlem a textem. Například u potvrzeného zranění je povolen jen P02, i když vyšla první obecná škoda P01. Na kartě je i původní pořadí a skóre. Filtr se do benchmarku nezapočítává.
+- **RAG 1 · Klasifikace a pravidla.** Po ověření dat se pro e-mail vyhledají až tři kandidáti z verzovaných pravidel. Řazení kombinuje skóre propojených postupů (70 %) a znakovou podobnost popisů kategorií (30 %). Váhy jsou ilustrační. Při signálu zranění mají přednost R02 a R03. Do živé klasifikace vstupuje u každého pravidla jen ID, kategorie a podmínka. Volbu větve dál řídí původní skóre embeddingu a schválené podmínky. Při přímém přiřazení a eskalaci se třídění modelem přeskočí.
+- **RAG 2 · Metodiky a produkty.** Po přiřazení se podle kategorie, produktu z API a aktuálního textu bez čísel smluv a škod sestaví nový dotaz. Výběr je omezen na schválené pasáže z průniku pravidla, produktu a popisu události. Živý režim znovu vypočítá embedding dotazu, ukázka používá pro toto druhé hledání znakové trigramy. Při chybějící metodice nevznikne koncept. Při přeřazení se vyhledávání zopakuje. První výběr pravidel zůstane v historii.
+- **Rozsah ukázky.** Obě kolekce jsou součástí repozitáře. Výchozí záznamy Llamy 3 pocházejí ze staršího promptu bez nově přidaných kandidátů. Samostatný HTML náhled simuluje zdroje, pravidla a stav API. Benchmark níže hodnotí jen původní pořadí 12 postupů před filtrováním.
 - **Kvalita.** Registr uchovává verze, ID, důvod, obě přiřazení a snímek fiktivního případu. Test běží odděleně s aktuálními pravidly nad uloženou zprávou a kontextem, porovná kategorii, frontu a prioritu. Oprava nemění pravidla ani model. Pro produkci použijte anonymizovaný vzorek a omezený odkaz místo kopie případu.
 
 ## Měření vyhledávání

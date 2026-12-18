@@ -1,5 +1,9 @@
 {
-  "version": "1.4.0",
+  "version": "1.5.0",
+  "products": {
+    "Havarijní pojištění": ["P01","P02","P03","P04","P10","P11"],
+    "Povinné ručení": ["P01","P02","P03","P04"]
+  },
   "autoThreshold": 0.85,
   "minGap": 0.035,
   "autoRoutes": {"P01": "R06"},

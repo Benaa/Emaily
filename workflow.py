@@ -5,10 +5,10 @@ from collections import Counter
 from copy import deepcopy
 from datetime import datetime, timezone
 
-from benchmark import DOCS, read
+from benchmark import read
 from internal import verify, Manual
 from replies import options
-from search import lookup
+from search import lookup, classification_rules, reply_lookup
 import llm
 
 # Blocked messages are intentionally excluded from the embedding benchmark.
@@ -95,14 +95,14 @@ def recordings():
         return dict(extract={},draft={})
 
 
-def classify(text, policies, claims, review=False):
+def classify(text, policies, claims, review=False, criteria=()):
     if LIVE:
         if review:
             target=llm.REVIEW_MODEL
             if not target or target==llm.MODEL:
                 raise Manual("Silnější model není nakonfigurovaný. Nutná ruční kontrola.")
-            return llm.extract(text,sorted(policies),sorted(claims),model=target), target+"/prompt-2"
-        return llm.extract(text,sorted(policies),sorted(claims)), llm.VERSION
+            return llm.extract(text,sorted(policies),sorted(claims),criteria=criteria,model=target), target+"/prompt-3"
+        return llm.extract(text,sorted(policies),sorted(claims),criteria=criteria), llm.VERSION
     data = recordings()
     if review and text in data["extract"]:
         # A labelled stand-in for a separately deployed model, never a live call.
@@ -185,19 +185,22 @@ def draft(event, route):
         if not event["facts"].get("claim"):
             return
         facts.update({k:event["facts"][k] for k in ("claim","status")})
-    search = event["retrieval"]
-    # Re-rank only compatible procedures. Explicit health routing overrides similarity.
-    allowed = {doc}
+    body=current(event["mail"]["body"])
+    allowed={doc}
     if doc=="P01":
-        body=current(event["mail"]["body"])
         if re.search("skl[aoě]|čelní okno",body,re.I):
             allowed.add("P11")
         if re.search("krádež|odciz|ukrad",body,re.I):
             allowed.add("P10")
-    doc = next(d for d in search["order"] if d in allowed)
-    _, title, passage = next(row for row in DOCS if row[0]==doc)
-    event["passage"] = dict(id=doc,title=title,text=passage,score=search["scores"][doc],
-                            rank=search["order"].index(doc)+1)
+    query=re.sub(r"\b(?:SML|SK)-\d+\b","",body,flags=re.I)
+    product=event["facts"]["product"]
+    allowed.intersection_update(POLICY["products"].get(product,[]))
+    hit=reply_lookup(query,route["category"],product,allowed)
+    if not hit:
+        event["author"]="Chybí schválený postup pro daný produkt. Nutná ruční kontrola."
+        return
+    event["passage"]=hit
+    doc,passage=hit["id"],hit["text"]
     choices = options(doc,facts)
     record = recordings().get("draft",{}).get(doc+facts["policy"])
     if LIVE:
@@ -245,7 +248,7 @@ def process(mail, tickets, inject=False, outage=False, threshold=DEFAULT_THRESHO
                 return t, "Duplicitní zpráva ignorována"
     body = current(mail["body"])
     event = dict(mail=mail, at=now(), trace=[], version=POLICY["version"], facts={},
-                 sanity=False, verified=None, shortcut=None, gate=None, threshold=threshold,
+                 criteria=[], sanity=False, verified=None, shortcut=None, gate=None, threshold=threshold,
                  model="Bez modelu",prediction=None,retrieval=None,draft="",passage=None,author="")
     old = ticket = None
     try:
@@ -258,16 +261,17 @@ def process(mail, tickets, inject=False, outage=False, threshold=DEFAULT_THRESHO
         try:
             event["retrieval"]=lookup(body)
             event["shortcut"]=injury_shortcut(body,event["retrieval"])
+            event["criteria"]=classification_rules(body,event["retrieval"],RULES,event["shortcut"])
             if event["shortcut"]:
                 event["model"]="Přímá eskalace bez třídění"
             else:
                 gate=event["gate"]=routing(event["retrieval"],threshold)
-                if not old and not inject:
+                if not old and not inject and gate["top"] in POLICY["products"].get(facts["product"],[]):
                     auto_route(gate,event["retrieval"],text,auto_threshold)
                 if gate.get("auto"):
                     event["model"]="Přímé přiřazení podle "+gate["top"]
                 else:
-                    pred, model = classify(text,policies,claims,gate["review"])
+                    pred, model = classify(text,policies,claims,gate["review"],event["criteria"])
                     event.update(prediction=pred,model=model)
         except Manual:
             raise

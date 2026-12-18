@@ -151,3 +151,37 @@ main{padding-top:16px}
  .rail .fork .stage{height:68px}
  .rail .icon{width:32px;height:32px}
 }
+
+.rail{--rules:#2164aa;--docs:#7847a3;--api:#087963}
+.rail .sources{display:contents}
+.source{display:flex;align-items:center;text-align:left;gap:10px;position:absolute;z-index:1;transform:translateX(-50%);border-radius:11px;padding:9px 13px;color:var(--src);border:1px solid color-mix(in srgb,var(--src) 28%,white);background:color-mix(in srgb,var(--src) 6%,white)}
+.source strong{display:block;font-size:14px;line-height:1.35}
+.source em{color:inherit;font-size:12px;line-height:1.4;margin:0}
+.source:hover,.source[aria-expanded=true]{background:var(--src);color:white}
+.src-rules{--src:var(--rules);left:32%;top:16px}
+.src-docs{--src:var(--docs);left:81.25%;top:16px}
+.src-api{--src:var(--api);left:32%;bottom:4px}
+.links .feed{opacity:.68}
+.links .feed path:first-child{stroke-dasharray:4 4}
+.links .feed-rules{color:var(--rules)}
+.links .feed-docs{color:var(--docs)}
+.links .feed-api{color:var(--api)}
+.rail[data-focus=rules] :is(.s3,.s4:not(.direct)) .icon,
+.rail[data-focus=docs] .s6 .icon,
+.rail[data-focus=api] :is(.intake,.s5,.s6) .icon{outline:3px solid var(--focus);outline-offset:3px}
+.rail[data-focus=rules]{--focus:var(--rules)}
+.rail[data-focus=docs]{--focus:var(--docs)}
+.rail[data-focus=api]{--focus:var(--api)}
+.rail[data-focus=rules] .links :is(.standard,.review,.auto,.feed-rules),
+.rail[data-focus=api] .links .feed-api,.rail[data-focus=docs] .links .feed-docs{opacity:1;color:var(--focus)}
+@media(min-width:901px){
+ .flow .rail{padding-bottom:53px}
+ .src-api{left:31.25%}
+}
+@media(max-width:900px){
+ .flow .rail{grid-template-areas:"sources sources sources" "receive check intake" "embed fork risk" "draft . ticket";row-gap:30px}
+ .rail .sources{grid-area:sources;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .rail .source{position:static;transform:none;padding:7px 3px;flex-direction:column;text-align:center;gap:3px}
+ .source svg{width:21px;height:22px}
+ .source strong{font-size:12px}.source em{font-size:11px}
+}
