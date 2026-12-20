@@ -328,7 +328,7 @@ Jana</textarea>
 <div class="composeContext">
 <label id="profileLabel" hidden>Fiktivní smlouva<select id="profile"><option value="jana">SML-1042 · Havarijní pojištění</option><option value="marek">SML-1077 · Povinné ručení</option></select></label>
 <div id="online" hidden>
-<label>Režim<select id="engine"><option value="cloud">Cloudflare · BGE-M3 + Llama</option><option value="local">Lokální simulace</option></select></label>
+<label>Režim<select id="engine"><option value="cloud">Cloudflare · BGE-M3 + LLM</option><option value="local">Lokální simulace</option></select></label>
 <div id="permission"><label>Přístupový kód ukázky<input id="code" type="password" maxlength="128" autocomplete="off"></label>
 <label><input id="consent" type="checkbox"> Souhlasím s předáním fiktivního e-mailu a simulovaných údajů o případu Cloudflare Workers AI pro třídění a návrh odpovědi.</label></div></div>
 <small id="localNotice">Text zůstává v prohlížeči.</small>
@@ -348,7 +348,7 @@ data.docs=knowledge.postupy
 const byId=Object.fromEntries(rag1.rules.map(r=>[r.id,r]))
 const cards=Object.fromEntries(rag2.cards.map(r=>[r.id,r]))
 const matchesRule=(id,text)=>!!byId[id].pattern&&new RegExp(byId[id].pattern).test(text)
-const endpoint=""
+const endpoint="https://emaily-demo.benesmichal78.workers.dev/analyze"
 cats.push('Změna osobních údajů','Platba pojistného','Asistence','Bezpečné předání dokumentů')
 let cfg={showCompose:false,demoError:false,showPrices:false,low:.625,high:.85,cheap:.02,strong:.12,available:people.map(()=>true)},index=9,focusStep=3,result
 const stages=document.querySelectorAll('#map>button:not(#humanReview),#concept')
@@ -870,7 +870,7 @@ function render(smooth=false){
  node(0,'Příjem',index===1?'Odpověď ve vlákně':'Nová zpráva',m.subject+' · '+m.sender+' · '+(m.mid||'simulované Message-ID'))
  node(1,'Ověření',r.block||'Vstup v pořádku',blocked?r.block+'. Samostatný ticket bez interních údajů.':(index===1?'Odpověď navazuje na první zprávu Jany. ':'')+'Simulované API ověřilo vlastníka '+r.policy+'. Ticket vzniká před tříděním.',blocked?'hot':'')
  const branch=(k,t,v,d,hot)=>node(k,t,blocked?'Přeskočeno':v,blocked?'Zpracování zastaveno při ověření.':d,blocked?'off':hot?'hot':'')
- $('mode').textContent=c.ai?'Cloudflare · BGE-M3 + Llama · '+c.ai.ms+' ms':endpoint&&c.profile&&blocked?'Zastaveno před odesláním do cloudu':c.cloudFallback?'Cloud nedostupný · urgentní případ zpracován lokálně':'Lokální simulace'
+ $('mode').textContent=c.ai?'Cloudflare · BGE-M3 + LLM · '+c.ai.ms+' ms':endpoint&&c.profile&&blocked?'Zastaveno před odesláním do cloudu':c.cloudFallback?'Cloud nedostupný · urgentní případ zpracován lokálně':'Lokální simulace'
  const thresholds=c.ai||data.scores[index]?(c.thresholds||cfg):{low:.55}
  const scoreText=r.score==null?'LSA · bez shody':(c.ai||data.scores[index]?'BGE-M3 · ':'LSA · ')+num(r.score)
  node(9,'Embedding',scoreText,c.ai?'Cloudflare Workers AI · BGE-M3 · 1 024 dimenzí. Nejbližší postupy — '+c.ai.ranking.map(x=>data.docs[x.pos][0]+' '+num(x.score)).join(', ')+'. Celkem včetně klasifikace '+c.ai.ms+' ms.':'Lokální LSA počítá pro každou zprávu 36rozměrný vektor pro porovnání s postupy a rizikovými příklady. '+(data.scores[index]?'Třídění používá původní skóre BGE-M3 před změnou Klasifikace. ':'Skóre LSA se týká podobnosti s postupem. ')+(index===0?'P01 před P11 o 0,041. ':'')+(blocked?'Další třídění je zablokované.':'Volba pro tento e-mail — '+r.model+'.'))
@@ -892,7 +892,7 @@ function render(smooth=false){
  branch(5,'Přílohy',c.files[1]&&c.files[2]?'Nečitelný sken':c.files[0]||c.files[1]?(r.missing.length?'Chybí podklad':'Kompletní'):'Bez příloh',r.cat===0&&!r.urgent?'Kontrola P01 · '+(c.files[1]&&c.files[2]?'Nejisté OCR, ověřit ručně.':r.missing.length?'Chybí '+r.missing.join(' a ')+'.':'Vše dodáno.'):'V této větvi se automaticky nevyžadují podklady k vozidlu.',c.files[1]&&c.files[2])
  node(6,'Přiřazení',owner,(r.immediate?'Po upozornění z embeddingu a potvrzení újmy. ':'')+r.queue+' · '+r.priority+' priorita. Přednost má dostupný odborník s nižším vytížením. '+(r.urgent?'Zdravotní újma má přednost.':'')+' Limit první reakce '+r.sla+' min.',r.agent==null?'hot':'')
  $('map').classList.toggle('manualReview',!!r.review)
- const writer=r.generated?'Llama 3.1 8B':c.ai?'Šablona':'Standardní AI'
+ const writer=r.generated?'Llama 3.3 70B':c.ai?'Šablona':'Standardní AI'
  node(13,'LLM pro odpověď',r.review?'Přeskočeno':c.ai&&!r.generated?'Šablona':'E-mail + RAG',r.review||writer+' · '+(c.ai&&!r.generated?'Náhradní koncept ze šablony. ':'')+'Vstupem je zpráva „'+m.subject+'“, ověřené údaje a postupy RAG · '+r.docs.join(', ')+'. Výstupem je návrh pro pracovníka.',r.review?'off':'')
  node(7,'Koncept',r.review?'Pozastaven':'K revizi',r.review||docs.map(d=>d[2]).join(' '),r.review?'off':'')
  node(14,r.review?'Ruční posouzení':'Human in the loop',c.closed?'Odesláno · simulace':owner,r.review?r.tasks.join(' · ')+'. Zpráva se neodesílá.':'Pracovník zkontroluje koncept, případně ho upraví a schválí k odeslání. Odeslání se pouze simuluje.')
@@ -944,7 +944,7 @@ function limits(e){
  if(+$('low').value>+$('high').value)$(e?.target.id==='low'?'high':'low').value=e.target.value
  for(const k of ['low','high'])$(k+'V').textContent=num(+$(k).value)
 }
-const lockedSettings={"salt":"yk0MdbbvQYzvGvOAt+9kjg==","iv":"H+vqQ1YTByuLNPMj","data":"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"}
+const lockedSettings={"salt":"w1n3zGdOpyw00akPf1f+fw==","iv":"W1aPFGJVk5++Z0H0","data":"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"}
 const unlock=$('unlock')
 unlock.onclose=()=>{$('unlockForm').reset();$('unlockError').textContent=''}
 $('unlockForm').onsubmit=async e=>{
@@ -970,7 +970,7 @@ $('unlockForm').onsubmit=async e=>{
  }finally{button.disabled=false}
 }
 function openBox(id){
- if(id==='bill'&&cases[index].ai)return info('Zpracování na Cloudflare',line('Embedding','BGE-M3')+line('Třídění a riziko',cases[index].ai.model)+line('Celkový čas',cases[index].ai.ms+' ms')+line('Koncept',result.review?'Přeskočeno':result.generated?'Llama 3.1 8B':'Náhradní šablona')+result.calls.map(v=>line(v[0],money(v[2]))).join('')+line('Celkem',money(result.price))+'<p>Uvedená cena je ilustrační odhad za volání LLM podle nastavení. Nezahrnuje embedding a není vyúčtováním Cloudflare.</p>')
+ if(id==='bill'&&cases[index].ai)return info('Zpracování na Cloudflare',line('Embedding','BGE-M3')+line('Třídění a riziko',cases[index].ai.model)+line('Celkový čas',cases[index].ai.ms+' ms')+line('Koncept',result.review?'Přeskočeno':result.generated?'Llama 3.3 70B':'Náhradní šablona')+result.calls.map(v=>line(v[0],money(v[2]))).join('')+line('Celkem',money(result.price))+'<p>Uvedená cena je ilustrační odhad za volání LLM podle nastavení. Nezahrnuje embedding a není vyúčtováním Cloudflare.</p>')
  if(id==='bill')return info('Odhad ceny za e-mail',result.calls.map(v=>line(v[0]+' · '+v[1],money(v[2]))).join('')+line('Celkem',money(result.price))+'<p class="body">Pro návrh odpovědi se samostatně simuluje standardní LLM. Pouze ilustrační sazby za volání LLM. Embedding, OCR, API a práce lidí nejsou v ceně. Vše běží bez volání skutečných modelů.</p>')
  if(id==='config'){
  if(lockedSettings&&!$('settings'))return unlock.showModal()
@@ -1183,7 +1183,7 @@ function sequence(){
  assign()
  // The parallel classification can supply extra tasks without replaying the routing branch.
  const extra=r.immediate?[['Souběžné třídění',r.model],['Kategorie',cats[r.cat]],...r.tasks.filter(t=>!immediateTask(t)).map(t=>['Úkol',t])]:[]
- if(!r.review)add(13,'Příprava odpovědi',nodes[13].dataset.detail,[...extra,['RAG',r.docs.join(', ')],['Tvorba odpovědi',r.generated?'Llama 3.1 8B':c.ai?'Šablona':'Standardní LLM · simulace']],[1,2])
+ if(!r.review)add(13,'Příprava odpovědi',nodes[13].dataset.detail,[...extra,['RAG',r.docs.join(', ')],['Tvorba odpovědi',r.generated?'Llama 3.3 70B':c.ai?'Šablona':'Standardní LLM · simulace']],[1,2])
  if(!r.review)add(7,'Koncept','Návrh odpovědi pro kontrolu pracovníkem.',[],[],Math.max(2600,Math.min(6500,$('draft').value.length*12)))
  const manual=r.review||$('check').classList.contains('bad')
  add(14,r.review?'Ruční posouzení':'Human in the loop',r.review?r.review+' · '+r.tasks.join(' · '):manual?'Před odesláním je nutná ruční kontrola. '+$('check').textContent:nodes[14].dataset.detail,[...(r.review?extra:[]),['Odeslání',manual?'Pozastaveno':c.closed?'Simulováno':'Čeká na schválení']],[],2200)
