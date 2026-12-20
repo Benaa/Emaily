@@ -112,6 +112,9 @@ main{padding-top:14px}
 .cols{grid-template-columns:1fr 1fr}.cols section:last-child{grid-column:auto}
 footer .row{margin-bottom:10px}
 #map{margin:10px 0;padding:76px 0 68px}
+body:has(#custom[open]) :is(#process,.cols){visibility:hidden}
+#map.ready #wires{visibility:hidden}
+#map.ready .waiting{border-style:solid;box-shadow:none}
 #map .waiting{opacity:.42;filter:grayscale(1)}
 #map .waiting small,#map .waiting .inputs{visibility:hidden}
 #map .now{box-shadow:0 0 0 3px #00856f,0 0 0 7px #ccece4;z-index:2}
@@ -128,7 +131,10 @@ footer .row{margin-bottom:10px}
 #stepsLog li::marker{font-weight:bold;color:var(--g)}
 #stepsLog li span{display:block;font-size:.92em;line-height:1.45}
 #stepsLog li:last-child strong{color:var(--g)}
-#transport.playing~#map .waiting{background:#f1f5f6;border-color:#cddadd;color:#34546a}
+#transport.playing~body:has(#custom[open]) :is(#process,.cols){visibility:hidden}
+#map.ready #wires{visibility:hidden}
+#map.ready .waiting{border-style:solid;box-shadow:none}
+#map .waiting{background:#f1f5f6;border-color:#cddadd;color:#34546a}
 @media(min-width:821px){
  #process:has(.playing) #map{padding:61px 0 56px;row-gap:5px}
  #process:has(.playing) .feed{min-height:43px;padding:3px}
@@ -299,11 +305,11 @@ footer .row{margin-bottom:10px}
 </section>
 <div class="cols">
 <section><div class="kicker">Průchod workflow</div><ol id="stepsLog"></ol><div id="decisions"><div id="routing"></div><details><summary>Podklady rozhodnutí</summary><div id="sources"></div></details><div class="actions" hidden id="routeActions"><button id="correct" onclick="editRoute()">Přeřadit</button></div></div></section>
-<section><div class="kicker">Kontrola pracovníkem</div><div id="taskPanel" hidden><h2>Úkoly</h2><ul class="taskList" id="tasks"></ul></div><h2>Koncept odpovědi</h2><div id="writing" hidden></div><div id="reviewPane"><textarea id="draft" aria-label="Koncept odpovědi" rows="1"></textarea><div id="check" aria-live="polite"></div><div class="actions"><button id="closeCase" class="primary">Simulovat odeslání a uzavřít</button></div><small id="notice"></small></div></section>
+<section><div class="kicker">Kontrola pracovníkem</div><div id="taskPanel" hidden><h2>Úkoly</h2><ul class="taskList" id="tasks"></ul></div><h2>Koncept odpovědi</h2><div id="writing" hidden></div><div id="reviewPane"><textarea id="draft" aria-label="Koncept odpovědi" rows="1"></textarea><div id="check" aria-live="polite"></div><small id="notice"></small></div></section>
 </div>
 <footer>
 <button id="gear" onclick="openBox('config')" title="Nastavení" aria-label="Nastavení" aria-haspopup="dialog"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4l.6 2.7 2 .8 2.3-1.4 2.9 2.9-1.4 2.3.8 2 2.3.5v3.7l-2.7.6-.8 2 1.4 2.3-2.8 2.8-2.4-1.4-2 .8-.5 2.7H10l-.6-2.7-2-.8-2.3 1.4-2.9-2.9 1.4-2.3-.8-2-2.7-.6v-3.8l2.7-.6.8-2-1.4-2.3L5.1 4l2.3 1.4 2-.8Z" transform="translate(1.8 .2) scale(.86)"/><circle cx="12" cy="12" r="3.5"/></svg></button>
-<div class="footerNote">Fiktivní data · E-mail klientovi se neodesílá. Zprávy zůstanou do obnovení stránky. Souhrnné počty uzavření se ukládají jen v tomto prohlížeči. Předvolené scénáře běží lokálně. Cloudové zpracování vlastního textu vyžaduje souhlas ve formuláři.</div><div class="footerVersion">Email minidemo workflow · Verze 02</div></footer>
+<div class="footerNote">Fiktivní data · E-mail klientovi se neodesílá. Zprávy zůstanou do obnovení stránky. Souhrnné počty dokončených průchodů se ukládají jen v tomto prohlížeči. Předvolené scénáře běží lokálně. Cloudové zpracování vlastního textu vyžaduje souhlas ve formuláři.</div><div class="footerVersion">Email minidemo workflow · Verze 02</div></footer>
 </main>
 <dialog id="unlock" aria-labelledby="unlockTitle"><form id="unlockForm">
 <h2 id="unlockTitle">Nastavení</h2>
@@ -386,7 +392,7 @@ function sourceDetail(i){
  return available.join(' · ')+' — '+details[i]
 }
 let baseline=[],demoBaseline=[]
-const countsKey='email-demo.evaluation.v1.'+location.pathname
+const countsKey='email-demo.playback.v2.'+location.pathname
 const groups={examples:'Předvolené zprávy',local:'Vlastní zprávy · lokální simulace',cloud:'Vlastní zprávy · Cloudflare'}
 const emptyCounts=()=>({total:0,unedited:0,corrected:0,onTime:0,generated:0})
 let persistent=true
@@ -407,6 +413,8 @@ function readCounts(){
 }
 let totals=readCounts()
 function recordOutcome(c,r,answer){
+ if(c.completed||r.review)return
+ c.completed=true
  const group=!c.profile?'examples':c.ai?'cloud':'local'
  if(persistent)totals=readCounts()
  const row=totals[group]??=emptyCounts()
@@ -446,7 +454,7 @@ function rate(key,rows=baseline){
  return fraction(values.filter(Boolean).length,values.length)
 }
 function evaluationSummary(){
- return 'Výchozí pravidla · shoda '+rate('success')+' · s chybou 03 '+rate('success',demoBaseline)+'. Zachycená urgentní hlášení '+rate('urgent')+'. Uzavřeno v této relaci '+cases.filter(c=>c.closed).length+'.'
+ return 'Výchozí pravidla · shoda '+rate('success')+' · s chybou 03 '+rate('success',demoBaseline)+'. Zachycená urgentní hlášení '+rate('urgent')+'. Dokončené průchody s konceptem v této relaci '+cases.filter(c=>c.completed).length+'.'
 }
 const referenceById=new Map(knowledge.klasifikace.map(x=>[x.id,x]))
 const injuryLabels={confirmed:'Potvrzená újma',uncertain:'Nejistota nebo otázka',denied:'Zranění vyloučeno',none:'Bez zmínky o újmě'}
@@ -488,15 +496,15 @@ function metricsPanel(){
  const tests=baseline.map(x=>'<details class="ragCard"><summary>'+esc((x.checks.success?'✓ ':'✗ ')+x.expected.case+' · '+x.name)+'</summary>'+line('Očekávání',desc(x.expected))+line('Výsledek',desc(x.actual))+bench.metrics.filter(([key])=>x.checks[key]===false).map(([,name])=>line(name,'Nesplněno')).join('')+'</details>').join('')
  const counts=Object.entries(groups).map(([key,title])=>{
   const row=totals[key]||emptyCounts()
-  return '<details class="ragCard" '+(row.total?'open':'')+'><summary>'+title+' · '+row.total+'</summary>'+line('Koncept bez úprav',fraction(row.unedited,row.total))+line('Upraveno člověkem',fraction(row.total-row.unedited,row.total))+line('Opravená chyba třídění',fraction(row.corrected,row.total))+line('Uzavřeno před limitem v simulaci',fraction(row.onTime,row.total))+(key==='cloud'?line('Použit koncept LLM',fraction(row.generated,row.total)):'')+'</details>'
+  return '<details class="ragCard" '+(row.total?'open':'')+'><summary>'+title+' · '+row.total+'</summary>'+line('Koncept bez úprav',fraction(row.unedited,row.total))+line('Upraveno člověkem',fraction(row.total-row.unedited,row.total))+line('Opravená chyba třídění',fraction(row.corrected,row.total))+(key==='cloud'?line('Použit koncept LLM',fraction(row.generated,row.total)):'')+'</details>'
  }).join('')
  const session=cases.filter(c=>c.profile)
  return '<h3>Celková shoda při načtení · '+baseline.length+' lokálních testů</h3>'+
  '<div class="ragCompare">'+line('Výchozí pravidla',rate('success'))+line('Ukázka s chybou 03',rate('success',demoBaseline))+'</div>'+
  '<p>Volitelná ukázka chyby v Nastavení zařadí stížnost 03 jako škodu na vozidle. Níže jsou výsledky výchozích pravidel bez této chyby. Neměří přesnost Cloudflare na nových zprávách.</p>'+rows+
  '<details class="ragCard"><summary>Očekávání a výsledky jednotlivých testů</summary>'+tests+'</details>'+
- '<h3>Vlastní zprávy v této relaci</h3>'+line('Přijato',session.length)+line('Pozastavený koncept',session.filter(c=>(c.frozen||analyze(c,cases.indexOf(c))).review).length)+line('Uzavřeno',session.filter(c=>c.closed).length)+
- '<h3>Výsledky lidské kontroly</h3><p>'+(persistent?'Souhrny z tohoto prohlížeče od prvního použití.':'Úložiště není dostupné. Údaje platí jen pro tuto relaci.')+' Započítává se pouze simulované odeslání. Každé opakování po obnovení stránky je nový pokus. Přijetí bez úprav samo o sobě nepotvrzuje správnost.</p>'+counts+'<h3>Aktuální relace</h3>'
+ '<h3>Vlastní zprávy v této relaci</h3>'+line('Přijato',session.length)+line('Pozastavený koncept',session.filter(c=>(c.frozen||analyze(c,cases.indexOf(c))).review).length)+line('Dokončené průchody s konceptem',session.filter(c=>c.completed).length)+
+ '<h3>Dokončené průchody s konceptem</h3><p>'+(persistent?'Souhrny z tohoto prohlížeče od prvního použití.':'Úložiště není dostupné. Údaje platí jen pro tuto relaci.')+' Každý případ se započítá při prvním dokončení průchodu s konceptem. Dokončení neznamená schválení ani odeslání.</p>'+counts+'<h3>Aktuální relace</h3>'
 }
 function example(name,subject,body,files=[]){cases.push({name,mail:{subject,body,sender:'jana@demo.invalid'},files})}
 example('Stížnost i zranění','Stížnost ke škodě SK-105','Dobrý den, podávám stížnost na postup likvidátora. Spolujezdec si při nehodě zlomil ruku. Prosím o přezkoumání i o informaci, co bude dál.')
@@ -672,7 +680,7 @@ function analyze(c,i,inject=cfg.demoError){
  const draft=generated||(parts.length?['Dobrý den,',...(fire?[]:['děkujeme za zprávu ke smlouvě '+policy+'.']),...parts,'S pozdravem\nTým pojišťovny'].join('\n\n'):'')
  const calls=[]
  if(!block&&!auto)calls.push(['Klasifikace a riziko společně',model,model==='Silnější AI'?cfg.strong:cfg.cheap])
- if(!review&&(!c.ai||generated||c.draftFailed))calls.push(['Tvorba konceptu z e-mailu a RAG','Standardní AI',cfg.cheap])
+ if(!review&&(!c.ai||generated||c.draftFailed))calls.push(['Tvorba konceptu z e-mailu a RAG',c.ai?'Silnější AI':'Standardní AI',c.ai?cfg.strong:cfg.cheap])
  return {immediate,draftKey,generated,parts,block,sus,score,context,proof,hint,cat,model,urgent,complaint,sla,agent,queue,tasks,review,docs,draft,calls,policy,claim,status,hasClaim,intents,missing,multi,price:calls.reduce((a,b)=>a+b[2],0),priority:urgent?'Urgentní':review||complaint?'Vysoká':'Běžná'}
 }
 function validate(r,s,c=cases[index]){
@@ -857,6 +865,16 @@ function renderRisk(r){
 }
 function render(smooth=false){
  stopPlayback()
+ if($('map').classList.contains('ready')){
+  $('map').classList.remove('ready')
+  $('files').hidden=false
+  $('history').hidden=false
+  togglePanels(false)
+  $('ticket').hidden=$('priority').hidden=false
+  $('map').querySelectorAll('.waiting').forEach(el=>el.classList.remove('waiting'))
+ }
+ $('playStatus').textContent=''
+ $('play').textContent='▶ Přehrát'
  const c=cases[index],m=c.mail,r=result=c.frozen||analyze(c,index),blocked=!!r.block,remaining=r.sla-c.minutes
  if(strip.childElementCount!==cases.length)strip.innerHTML=cases.map((item,i)=>'<button class="mail" data-index="'+i+'" onclick="selectCase('+i+')"><svg viewBox="0 0 48 36" aria-hidden="true"><rect y="1" width="48" height="34" rx="5" fill="'+(i===9?'#e7926b':'#61b9a7')+'"/><path d="M1 3L24 22 47 3" fill="none" stroke="white" stroke-width="2"/><path d="M1 34L17 18M47 34L31 18" stroke="white" opacity=".6"/></svg><span><small></small>'+esc(item.name)+'</span></button>').join('')
  Array.from(strip.children).forEach((el,i)=>{
@@ -887,10 +905,10 @@ function render(smooth=false){
  const choices=[
  ['Podle pravidel','Pravidlo P01',c.ai?'Jen simulace':data.scores[index]?'Od '+num(thresholds.high):'Jen BGE-M3','Pouze ověřená nová škoda s P01, odstupem alespoň 0,035 a bez konfliktů. Klasifikační LLM se přeskočí.'],
  ['Standardní AI','Standardní AI','Od '+num(thresholds.low),'Pro jednoznačný požadavek od dolního prahu, pokud nejsou splněny podmínky přímého přiřazení.'],
- ['Silnější AI','Silnější AI','Pod '+num(thresholds.low),'Při nízkém skóre postupu, vysoké podobnosti s rizikovými příklady nebo nejistém výsledku vyhledávání.']]
+ ['Silnější AI','Silnější AI','Pod '+num(thresholds.low)+' nebo těsná shoda','Při nízkém skóre postupu, vysoké podobnosti s rizikovými příklady nebo nejistém výsledku vyhledávání.']]
  choices.forEach(([title,model,limit,detail],n)=>{
  const selected=r.model===model
- node(10+n,title,selected?'✓ '+(n===0?'Pravidlo P01':'1× LLM'):limit,detail+(selected?' Zvolená větev.':''),selected?'chosen':'off')
+ node(10+n,title,selected?'✓ '+(n===0?'Pravidlo P01':'1× LLM'):limit,detail+(selected&&c.ai?' '+modelReason(c):selected?' Zvolená větev.':''),selected?'chosen':'off')
  })
  node(2,'Kategorie',blocked?'Přeskočeno':cats[r.cat],blocked?'Třídění se přeskočilo.':'Klasifikace · '+r.model+'. '+(index===2&&c.override==null&&r.cat===0?'Záměrně chybné zařazení. ':'')+'Rozpoznaná témata — '+r.intents.map(i=>cats[i]).join(', ')+'.',blocked?'off':'')
  node(3,'Riziko',blocked?'Blokováno':r.urgent?'Urgentní':r.hint?'Ověřit ručně':r.context.negative?'Vyvráceno':'Bez signálu',renderRisk(r),blocked?'off':r.urgent||r.hint?'hot':'')
@@ -901,7 +919,7 @@ function render(smooth=false){
  const writer=r.generated?'Llama 3.3 70B':c.ai?'Šablona':'Standardní AI'
  node(13,'LLM pro odpověď',r.review?'Přeskočeno':c.ai&&!r.generated?'Šablona':'E-mail + RAG',r.review||writer+' · '+(c.ai&&!r.generated?'Náhradní koncept ze šablony. ':'')+'Vstupem je zpráva „'+m.subject+'“, ověřené údaje a postupy RAG · '+r.docs.join(', ')+'. Výstupem je návrh pro pracovníka.',r.review?'off':'')
  node(7,'Koncept',r.review?'Pozastaven':'K revizi',r.review||docs.map(d=>d[2]).join(' '),r.review?'off':'')
- node(14,r.review?'Ruční posouzení':'Human in the loop',c.closed?'Odesláno · simulace':owner,r.review?r.tasks.join(' · ')+'. Zpráva se neodesílá.':'Pracovník zkontroluje koncept, případně ho upraví a schválí k odeslání. Odeslání se pouze simuluje.')
+ node(14,r.review?'Ruční posouzení':'Human in the loop',c.closed?'Odesláno · simulace':owner,r.review?r.tasks.join(' · ')+'. Zpráva se neodesílá.':'Pracovník zkontroluje koncept a případně ho upraví. Demo zprávu neodesílá.')
  node(8,'Evaluace','',r.review?'Ověření pozastavení konceptu a předání pracovníkovi. Důvod · '+r.review:'Vyhodnocení odpovědi podle pravidel. Sleduje čísla smluv a škod, rizikové formulace a pokrytí dotazů klienta.')
  nodes[8].onclick=()=>{showStep(8);quality()}
  nodes[8].setAttribute('aria-haspopup','dialog')
@@ -926,6 +944,23 @@ function render(smooth=false){
  $('correct').disabled=blocked||c.closed
  $('notice').textContent=r.review?'':c.ai&&!r.generated?'Použita náhradní šablona. Návrh LLM není k dispozici pro aktuální údaje.':''
  showStep(focusStep);check();wire()
+ if(c.fresh){
+  togglePanels(true)
+  $('map').classList.add('ready')
+  $('files').hidden=true
+  $('map').querySelectorAll('button').forEach(b=>{
+   b.classList.remove('linked')
+   b.setAttribute('aria-pressed','false')
+   if(!b.classList.contains('feed'))b.classList.add('waiting')
+  })
+  $('finish').hidden=$('ticket').hidden=$('priority').hidden=$('tuning').hidden=true
+  $('explain').textContent=''
+  $('writing').textContent=''
+  $('draft').value=''
+  renderProgress([])
+  $('playStatus').textContent='Připraveno k přehrání'
+  $('history').hidden=true
+ }
 }
 function fitDraft(){
  const box=$('draft')
@@ -940,8 +975,7 @@ function check(){
  $('check').className=errors.length?'bad':''
  nodes[8].querySelector('small').textContent=result.review?'Bez odeslání':cases[index].closed?'Uzavřeno':errors.length?'Prověřit':'Pravidla splněna'
  nodes[8].classList.toggle('hot',!result.review&&!!errors.length)
- $('closeCase').disabled=cases[index].closed||!!errors.length
- if(!playback)renderProgress(sequence())
+ if(!playback&&!cases[index].fresh)renderProgress(sequence())
 }
 
 
@@ -950,8 +984,63 @@ function limits(e){
  if(+$('low').value>+$('high').value)$(e?.target.id==='low'?'high':'low').value=e.target.value
  for(const k of ['low','high'])$(k+'V').textContent=num(+$(k).value)
 }
-const lockedSettings={"salt":"qQUKeHJzEtsyVwD2SdB7eQ==","iv":"KmICWYYhJW+D2EPB","data":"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"}
+const lockedSettings={"salt":"cbAkptsXpl+VGkwGETjlfA==","iv":"tDSD8DbSD6A2CUNT","data":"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"}
 const unlock=$('unlock')
+const accessId='emaily-settings:'+location.pathname
+const accessChannel=lockedSettings&&typeof BroadcastChannel==='function'?new BroadcastChannel(accessId):null
+if(accessChannel)accessChannel.onmessage=()=>lockSettings(false)
+const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
+let expiresAt=0,lockTimer
+// Cache only a non-exportable decryption key, never either password.
+function accessStore(action){
+ return new Promise((resolve,reject)=>{
+  const request=indexedDB.open('emaily-demo-access',1)
+  request.onupgradeneeded=()=>request.result.createObjectStore('sessions')
+  request.onerror=()=>reject(request.error)
+  request.onsuccess=()=>{
+   const db=request.result,tx=db.transaction('sessions','readwrite')
+   const op=action(tx.objectStore('sessions'))
+   tx.oncomplete=()=>{db.close();resolve(op.result)}
+   tx.onabort=()=>{db.close();reject(tx.error)}
+  }
+ })
+}
+async function lockSettings(broadcast=true){
+ if(broadcast)accessChannel?.postMessage('lock')
+ clearTimeout(lockTimer)
+ expiresAt=0
+ $('config').close()
+ $('config').replaceChildren()
+ cfg.showCompose=false
+ $('newMail').hidden=$('copyMail').hidden=$('routeActions').hidden=true
+ await accessStore(store=>store.delete(accessId)).catch(()=>{})
+}
+async function activateSettings(key,until){
+ const html=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(lockedSettings.iv)},key,decode(lockedSettings.data))
+ if(until<=Date.now())throw Error('expired')
+ $('config').innerHTML=new TextDecoder().decode(html)
+ expiresAt=until
+ $('sessionTools').hidden=false
+ $('sessionExpiry').textContent='Odemčeno do '+new Date(until).toLocaleString('cs-CZ',{dateStyle:'short',timeStyle:'short'})
+ clearTimeout(lockTimer)
+ lockTimer=setTimeout(lockSettings,until-Date.now())
+}
+async function restoreSettings(){
+ if(!lockedSettings)return
+ try{
+  const entry=await accessStore(store=>store.get(accessId))
+  if(!entry)return
+  if(entry.until<=Date.now()||entry.salt!==lockedSettings.salt)return lockSettings(false)
+  await activateSettings(entry.key,entry.until)
+  if(entry.compose===true){
+   cfg.showCompose=true
+   $('newMail').hidden=$('copyMail').hidden=$('routeActions').hidden=false
+  }
+ }catch{ /* Storage disabled or a new build. Require the password. */ }
+}
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&expiresAt&&expiresAt<=Date.now())lockSettings()
+})
 unlock.onclose=()=>{$('unlockForm').reset();$('unlockError').textContent=''}
 $('unlockForm').onsubmit=async e=>{
  e.preventDefault()
@@ -961,13 +1050,13 @@ $('unlockForm').onsubmit=async e=>{
  const bytes=new TextEncoder().encode(field.value)
  field.value=''
  try{
-  const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
-  const {salt,iv,data}=lockedSettings
+  const {salt}=lockedSettings
   const base=await crypto.subtle.importKey('raw',bytes,'PBKDF2',false,['deriveKey'])
   const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:decode(salt),iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt'])
-  const html=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(iv)},key,decode(data))
   if(!unlock.open)return
-  $('config').innerHTML=new TextDecoder().decode(html)
+  const until=Date.now()+12*60*60*1000
+  await activateSettings(key,until)
+  await accessStore(store=>store.put({key,until,salt},accessId)).catch(()=>{})
   unlock.close()
   openBox('config')
  }catch{
@@ -979,7 +1068,7 @@ function openBox(id){
  if(id==='bill'&&cases[index].ai)return info('Zpracování na Cloudflare',line('Embedding','BGE-M3')+line('Třídění a riziko',cases[index].ai.model)+line('Celkový čas',cases[index].ai.ms+' ms')+line('Koncept',result.review?'Přeskočeno':result.generated?'Llama 3.3 70B':'Náhradní šablona')+result.calls.map(v=>line(v[0],money(v[2]))).join('')+line('Celkem',money(result.price))+'<p>Uvedená cena je ilustrační odhad za volání LLM podle nastavení. Nezahrnuje embedding a není vyúčtováním Cloudflare.</p>')
  if(id==='bill')return info('Odhad ceny za e-mail',result.calls.map(v=>line(v[0]+' · '+v[1],money(v[2]))).join('')+line('Celkem',money(result.price))+'<p class="body">Pro návrh odpovědi se samostatně simuluje standardní LLM. Pouze ilustrační sazby za volání LLM. Embedding, OCR, API a práce lidí nejsou v ceně. Vše běží bez volání skutečných modelů.</p>')
  if(id==='config'){
- if(lockedSettings&&!$('settings'))return unlock.showModal()
+ if(lockedSettings&&expiresAt<=Date.now()){if(expiresAt)lockSettings();return unlock.showModal()}
  bindSettings()
  $('showCompose').checked=cfg.showCompose
  $('demoError').checked=cfg.demoError
@@ -1005,7 +1094,15 @@ $('showPrices').onchange=()=>{
 $('low').oninput=$('high').oninput=limits
 $('settings').onsubmit=e=>{
  e.preventDefault()
+ if(lockedSettings&&expiresAt<=Date.now())return lockSettings()
  cfg.showCompose=$('showCompose').checked
+ if(lockedSettings)accessStore(store=>{
+  const op=store.get(accessId)
+  op.onsuccess=()=>{
+   if(op.result?.until===expiresAt)store.put({...op.result,compose:cfg.showCompose},accessId)
+  }
+  return op
+ }).catch(()=>{})
  $('newMail').hidden=$('copyMail').hidden=$('routeActions').hidden=!cfg.showCompose
  cfg.demoError=$('demoError').checked
  cfg.showPrices=$('showPrices').checked
@@ -1013,7 +1110,7 @@ $('settings').onsubmit=e=>{
  cfg.available=[...$('staff').querySelectorAll('input')].map(b=>b.checked)
  $('config').close();focusStep=2;render()
 }
- if(lockedSettings)$('config').onclose=()=>$('config').replaceChildren()
+
 }
 let pending
 let composeFiles=[]
@@ -1118,6 +1215,7 @@ $('compose').onsubmit=async e=>{
   try{await prepareSignals([c])}finally{$('submitEmail').disabled=false}
   if(!$('custom').open)return
  }
+ c.fresh=true
  cases.push(c)
  $('custom').close();selectCase(cases.length-1)
  $('message').scrollIntoView({block:'start'})
@@ -1139,18 +1237,24 @@ function replay(i){
  quality()
 }
 function quality(){
- info('Evaluace a statistiky',metricsPanel()+line('Uzavřené případy',cases.filter(c=>c.closed).length)+line('Upravené koncepty',cases.filter(c=>c.saved!=null&&c.saved!==(c.frozen||analyze(c,cases.indexOf(c))).draft).length)+'<h3>Registr oprav</h3>'+(logs.length?logs.map((l,i)=>line(cases[l.index].id+' · '+l.reason,cats[l.before]+' → '+cats[l.after])+'<details><summary>Původní koncept</summary><p class="body">'+esc(l.old)+'</p></details>'+(l.reason==='Chyba třídění'?(cases[l.index].closed?'<button onclick="replay('+i+')">Spustit test</button> '+(l.test||''):'Test se zpřístupní po uzavření.'):'')).join(''):'<p>Pro ukázku opravy zapněte v Nastavení chybu třídění případu 03. Přeřaďte ho do kategorie Stížnost a uzavřete ticket.</p>'))
-}
-$('closeCase').onclick=()=>{
- const c=cases[index]
- if(c.closed||validate(result,$('draft').value).length)return
- recordOutcome(c,result,$('draft').value)
- c.saved=$('draft').value;delete c.edit;c.closed=true;c.frozen=result;c.thresholds={low:cfg.low,high:cfg.high};render();$('notice').textContent='Odeslání bylo simulováno. Ticket je uzavřen.'
+ info('Evaluace a statistiky',metricsPanel()+line('Dokončené průchody s konceptem',cases.filter(c=>c.completed).length)+line('Upravené koncepty',cases.filter(c=>c.edit!=null&&c.edit!==(c.frozen||analyze(c,cases.indexOf(c))).draft).length)+'<h3>Registr oprav</h3>'+(logs.length?logs.map((l,i)=>line(cases[l.index].id+' · '+l.reason,cats[l.before]+' → '+cats[l.after])+'<details><summary>Původní koncept</summary><p class="body">'+esc(l.old)+'</p></details>'+(l.reason==='Chyba třídění'?'<button onclick="replay('+i+')">Spustit test</button> '+(l.test||''):'')).join(''):'<p>Pro ukázku opravy zapněte v Nastavení chybu třídění případu 03. Přeřaďte ho do kategorie Stížnost.</p>'))
 }
 $('draft').oninput=()=>{cases[index].edit=$('draft').value;check()}
 
 // Replay only the current snapshot. Never rerun inference or modify a saved case.
 let playback=null
+function modelReason(c){
+ const [first,second]=c.ai.ranking
+ const gap=Math.round((first.score-second.score)*1000)/1000
+ const low=c.thresholds.low
+ const label=hit=>data.docs[hit.pos][0]+' '+data.docs[hit.pos][1]+' '+num(hit.score)
+ const reasons=[]
+ if(first.score<low)reasons.push('skóre pod '+num(low))
+ if(gap<.035)reasons.push('odstup pod 0,035')
+ if(c.ai.risk.alert)reasons.push('alert újmy')
+ if(data.docs[first.pos][0]==='P13')reasons.push('požár nemovitosti')
+ return label(first)+' a '+label(second)+' · odstup '+num(gap)+' · '+(reasons.join(', ')||'splněny podmínky standardní AI')
+}
 function sequence(){
  const r=result,c=cases[index],risk=r.context
  const list=[]
@@ -1159,6 +1263,7 @@ function sequence(){
  }
  const value=k=>nodes[k].querySelector('small').textContent
  const immediateTask=t=>t.startsWith('Ihned')||t==='Upozornit vedoucího fronty'
+ const why=c.ai?[['Volba modelu',modelReason(c)]]:[]
  const route=r.model==='Pravidlo P01'?10:r.model==='Standardní AI'?11:12
  function assign(){
   const tasks=r.immediate?r.tasks.filter(immediateTask):r.tasks
@@ -1194,16 +1299,16 @@ function sequence(){
   if(alert)add(['alertRule','riskOutcome'],'Alert → Riziko',r.immediate?'Kontext potvrzuje újmu. Následuje okamžité přiřazení specialistovi.':'Upozornění vyžaduje ověření kontextu zprávy.',[['Riziko z embeddingu',r.immediate?'Urgentní':'Ověřit kontext']])
  }
  if(!r.block&&!r.immediate){
-  add(route,route===10?'Třídění podle pravidel':'Jedno volání LLM',route===10?'P01 určí kategorii bez volání LLM.':r.model+' · '+(c.ai?c.ai.model:'Simulace')+' · Společné posouzení tématu a rizika.',[['Zpracování',r.model]])
+  add(route,route===10?'Třídění podle pravidel':'Jedno volání LLM',route===10?'P01 určí kategorii bez volání LLM.':r.model+' · '+(c.ai?c.ai.model:'Simulace')+' · Společné posouzení tématu a rizika.',[['Zpracování',r.model],...why])
   add(['topic','riskOutcome'],'Kategorie a riziko',nodes[3].dataset.detail,[['Kategorie',cats[r.cat]],...(route===10?[]:[['Riziko z AI',riskLabel(risk.modelRisk)]]),['Riziko',value(3)]])
  }
  assign()
  // The parallel classification can supply extra tasks without replaying the routing branch.
- const extra=r.immediate?[['Souběžné třídění',r.model],['Kategorie',cats[r.cat]],...r.tasks.filter(t=>!immediateTask(t)).map(t=>['Úkol',t])]:[]
+ const extra=r.immediate?[['Souběžné třídění',r.model],...why,['Kategorie',cats[r.cat]],...r.tasks.filter(t=>!immediateTask(t)).map(t=>['Úkol',t])]:[]
  if(!r.review)add(13,'Příprava odpovědi',nodes[13].dataset.detail,[...extra,['RAG',r.docs.join(', ')],['Tvorba odpovědi',r.generated?'Llama 3.3 70B':c.ai?'Šablona':'Standardní LLM · simulace']],[1,2])
  if(!r.review)add(7,'Koncept','Návrh odpovědi pro kontrolu pracovníkem.',[],[],Math.max(2600,Math.min(6500,$('draft').value.length*12)))
  const manual=r.review||$('check').classList.contains('bad')
- add(14,r.review?'Ruční posouzení':'Human in the loop',r.review?r.review+' · '+r.tasks.join(' · '):manual?'Před odesláním je nutná ruční kontrola. '+$('check').textContent:nodes[14].dataset.detail,[...(r.review?extra:[]),['Odeslání',manual?'Pozastaveno':c.closed?'Simulováno':'Čeká na schválení']],[],2200)
+ add(14,r.review?'Ruční posouzení':'Human in the loop',r.review?r.review+' · '+r.tasks.join(' · '):manual?'Před odesláním je nutná ruční kontrola. '+$('check').textContent:nodes[14].dataset.detail,[...(r.review?extra:[]),['Kontrola',manual?'Ruční posouzení':'K revizi pracovníkem']],[],2200)
  add(8,'Evaluace',$('check').textContent+' '+evaluationSummary(),[['Evaluace',value(8)]],!r.review&&r.hasClaim?[2]:[],1900)
  return list
 }
@@ -1250,6 +1355,7 @@ function stopPlayback(){
  $('writing').textContent=''
 }
 function completePlayback(){
+ recordOutcome(cases[index],result,$('draft').value)
  stopPlayback()
  renderProgress(sequence())
  showStep(8)
@@ -1323,6 +1429,10 @@ function tick(time){
  if(playback?.running)playback.frame=requestAnimationFrame(tick)
 }
 function runPlayback(running){
+ if(cases[index].fresh){
+  cases[index].fresh=false
+  render()
+ }
  if(!playback){
   playback={list:sequence(),ticket:$('ticket').textContent,finalRisk:nodes[3].querySelector('small').textContent,finalHot:nodes[3].classList.contains('hot'),at:-1,text:$('draft').value,running,typed:-1}
   togglePanels(true)
@@ -1361,7 +1471,7 @@ document.addEventListener('click',e=>{
  if(playback?.running&&e.target.closest('button:not(#play):not(#step):not(#finish)'))runPlayback(false)
 },true)
 document.querySelector('main').inert=true
-prepareSignals(cases).then(()=>{
+Promise.all([prepareSignals(cases),restoreSettings()]).then(()=>{
  baseline=measureTests()
  demoBaseline=measureTests(true)
  render()
